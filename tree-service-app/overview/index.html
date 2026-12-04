@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tree Crew Desk Overview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday pitch to a tree-service owner: plain, confident, no hype
+   IDEA the company's own work order and truck decal: forest green, hi-vis orange
+   PICTURE the job's route from first email to paid, then real app screens
+   COLOUR forest green band, white ground, hi-vis orange accent, bark brown
+   TYPE Barlow Condensed + Barlow, same as the app
+   LAYOUT green hero with route strip; alternating text and screenshot rows; status table; stacks below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1712);--ink:light-dark(#14201a,#e6eee8);--mute:light-dark(#53625a,#a3b4aa);--line:light-dark(#dfe5e1,#24352c);--card:light-dark(#f5f8f6,#14231b);--green:#123d2a;--g2:light-dark(#1f6b45,#4fb37f);--hv:#ff6a13;--hvink:light-dark(#b84300,#ff8a45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,7vw,76px)}
+h2{font-size:clamp(30px,4vw,42px)}
+h3{font-size:22px}
+p{margin:0 0 12px;max-width:62ch}
+img{max-width:100%;display:block}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+.hero{background:var(--green);color:#fff}
+.hero .lede{font-size:clamp(19px,2.2vw,23px);color:#d8eadf;max-width:44ch;margin-top:16px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center}
+.top .phone{width:230px;border-color:#0a2318;box-shadow:0 20px 40px -20px #000a}
+.feat h2{margin-bottom:12px}
+.route{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:relative}
+.route::before{content:"";position:absolute;left:8%;right:8%;top:21px;height:4px;background:#ffffff33;border-radius:2px}
+.route li{position:relative;text-align:center;padding:0 6px}
+.route .dot{width:46px;height:46px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:#fff;color:var(--green);font:700 20px "Barlow Condensed",sans-serif;box-shadow:0 0 0 5px var(--green)}
+.route li.soon .dot{background:var(--hv);color:#1a0d00}
+.route b{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif}
+.route span{font-size:14px;color:#b9d6c5;display:block;margin-top:4px}
+.key{margin-top:26px;font-size:14px;color:#b9d6c5;display:flex;gap:18px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.feat{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr);gap:clamp(24px,4vw,56px);align-items:center;padding:clamp(28px,4vw,52px) 0;border-bottom:1px solid var(--line)}
+.feat:nth-child(even){grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr)}
+.feat:nth-child(even) .txt{order:2}
+.feat ul{padding-left:20px;margin:6px 0 0}
+.feat li{margin:6px 0}
+.shot{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 30px -18px #0007;background:var(--card)}
+.phone{max-width:300px;margin:0 auto;border-radius:30px;border:9px solid #1b241f}
+.pill{display:inline-block;font-size:14px;font-weight:600;padding:3px 11px;border-radius:99px;margin-bottom:12px}
+.pill.ready{background:color-mix(in srgb,var(--g2) 18%,var(--bg));color:var(--g2)}
+.pill.soon{background:#ffe3d1;color:#7a2a00}
+.safe{background:var(--card)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:22px}
+.cols h3{margin-bottom:6px}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:16px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 18px "Barlow Condensed",sans-serif;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:600;width:30%}
+.st{white-space:nowrap;font-weight:600}
+.st.r{color:var(--g2)}.st.s{color:var(--hvink)}.st.n{color:var(--mute)}
+.foot{background:var(--green);color:#d8eadf}
+.foot h2{color:#fff}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:26px}.route::before{display:none}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.top .phone{display:none}.feat,.feat:nth-child(even){grid-template-columns:minmax(0,1fr)}.feat:nth-child(even) .txt{order:0}}
+@media(max-width:600px){table{font-size:14px}td:first-child{width:auto}th,td{padding:9px 4px}}
+@media(max-width:420px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in"><div class="top"><div>
+  <h1>Tree Crew Desk</h1>
+  <p class="lede">One app for the office side of a tree service: quotes, the day's schedule, crews, safety checks, invoices and customer email. It works on a phone in the truck or on a laptop at home.</p></div>
+  <img class="shot phone" src="phone.jpg" alt="Tree Crew Desk on a phone, showing today's run sheet"></div>
+  <ol class="route">
+    <li class="soon"><div class="dot">1</div><b>Customer emails</b><span>Details pulled out, reply written</span></li>
+    <li><div class="dot">2</div><b>Price it on site</b><span>Total updates as you type</span></li>
+    <li class="soon"><div class="dot">3</div><b>Quote sent</b><span>One tap from the job</span></li>
+    <li><div class="dot">4</div><b>Booked</b><span>Date, time, crew</span></li>
+    <li><div class="dot">5</div><b>Job day</b><span>Run sheet and safety check</span></li>
+    <li class="soon"><div class="dot">6</div><b>Paid</b><span>Invoice and reminder sent</span></li>
+  </ol>
+  <div class="key"><span><i style="background:#fff"></i>Working now</span><span><i style="background:var(--hv)"></i>Built; switches on when email is connected</span></div>
+</div></header>
+
+<main class="band"><div class="in">
+  <section class="feat"><div class="txt"><span class="pill ready">Working now</span><h2>Price a job on the spot</h2>
+    <p>Standing in the yard, enter each tree's species, height and trunk size, and whether it's near a building or power lines. The price is worked out right there, line by line.</p>
+    <ul><li>Stump grinding, haul-away, crane days, tight or backyard access and discounts are all included.</li><li>Every price comes from the company's own rates, set once on the Rates page.</li><li>A minimum job charge and sales tax are applied automatically.</li><li>Copy a ready-to-send quote or invoice in one tap.</li></ul></div>
+    <img class="shot" src="quote.jpg" alt="Quote screen: one silver maple near a building, with the price broken down into removal, stump grinding and haul-away" loading="lazy"></section>
+
+  <section class="feat"><div class="txt"><span class="pill ready">Working now</span><h2>The whole day on one screen</h2>
+    <p>The run sheet lists each job in time order with its crew, trees, notes and gate codes. Jobs near power lines are flagged in orange so nobody misses them.</p>
+    <ul><li>Shows today's bookings, the week's booked value, money still owed and open quotes.</li><li>A follow-up list catches new leads, quotes with no answer after 5 days and finished jobs that haven't been paid.</li><li>A job board shows every job by stage: lead, quoted, scheduled, done, paid.</li></ul></div>
+    <img class="shot" src="today.jpg" alt="Today screen: run sheet with two jobs, money totals, week load bars and a follow-up list" loading="lazy"></section>
+
+  <section class="feat"><div class="txt"><span class="pill soon">Built; switches on when email is connected</span><h2>Customer emails, handled</h2>
+    <p>An assistant checks the company inbox about once an hour. Each customer email becomes a lead with the name, phone, address and trees filled in, plus a reply written in the company's voice.</p>
+    <ul><li>The owner decides what can go out on its own, for example "thanks, we'll come take a look", and what waits for approval.</li><li>It never quotes a price or promises a date without the owner's OK. Storm damage and other urgent emails always come to a person.</li><li>Quotes, day-before reminders and payment reminders go out by email.</li></ul></div>
+    <img class="shot" src="inbox.jpg" alt="Inbox screen: an urgent email about an oak leaning toward a house, with extracted details and a suggested reply" loading="lazy"></section>
+
+  <section class="feat"><div class="txt"><span class="pill ready">Working now</span><h2>In every crew's pocket</h2>
+    <p>Share one link with the crew leads. Everyone sees the same jobs, and changes appear on every phone within seconds. There's nothing to install.</p>
+    <ul><li>The office books a job and the crew sees it.</li><li>The crew marks it done and the office sees it's ready to invoice.</li><li>Only the people the owner invites can see customer details.</li></ul></div>
+    <img class="shot phone" src="phone.jpg" alt="The Today screen on a phone" loading="lazy"></section>
+</div></main>
+
+<section class="band safe"><div class="in">
+  <h2>Safety is part of every job</h2>
+  <div class="cols">
+    <div><h3>Checklist on each job</h3><p>Six checks before work starts: overhead lines and the utility call, drop zone, PPE, rigging and saws, first aid and the nearest hospital, and the customer told to move cars and pets.</p></div>
+    <div><h3>Power lines flagged</h3><p>Any tree marked near lines carries a warning on the run sheet and is priced for the extra risk.</p></div>
+    <div><h3>Progress on the board</h3><p>The run sheet shows "Safety 3/6" for each job, so the office can see who hasn't finished their checks.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Where it stands</h2>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>Part</th><th>What it does</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Quotes and pricing</td><td>Prices trees from the company's own rates, with stumps, haul-away, crane, access and tax</td><td class="st r">Ready</td></tr>
+      <tr><td>Schedule and run sheet</td><td>Day and week view with crews, notes, power-line flags and safety checks</td><td class="st r">Ready</td></tr>
+      <tr><td>Job board and follow-ups</td><td>Every job by stage; leads, stale quotes and unpaid jobs surfaced</td><td class="st r">Ready</td></tr>
+      <tr><td>Shared with the crew</td><td>One link, live on every phone, private to invited people</td><td class="st r">Ready</td></tr>
+      <tr><td>Email assistant</td><td>Reads customer email, creates leads, writes and sends replies by the owner's rules</td><td class="st s">Last setup step</td></tr>
+      <tr><td>Emailed quotes, reminders, invoices</td><td>Sent from the job, with automatic day-before and payment reminders</td><td class="st s">Last setup step</td></tr>
+      <tr><td>Possible next</td><td>Before and after photos on each job, text-message reminders, online card payments</td><td class="st n">Ideas</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note" style="margin-top:14px">Screenshots show example jobs and an example email, not real customers.</p>
+</div></section>
+
+<footer class="band foot"><div class="in">
+  <h2>Less time on the phone and paperwork, more time in the trees</h2>
+  <p style="margin-top:12px">It's set up for this business and can be adjusted: its rates, its crews, its wording, and which emails it answers on its own.</p>
+</div></footer>
+</body>
+</html>

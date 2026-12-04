@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tree Crew Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a crew's office tool, plain and quick to use in a truck cab
+   IDEA the clipboard work order and dispatch board of a tree service
+   PICTURE the day's run sheet: big hanging start times, crews, hazards, money
+   COLOUR forest green band, white ground, hi-vis orange accent, bark brown support
+   TYPE Barlow Condensed (equipment-decal lettering) + Barlow
+   LAYOUT green bar with nav; run sheet left, week load + follow-ups right; stacks below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1712);--ink:light-dark(#14201a,#e6eee8);--mute:light-dark(#5b6a61,#9fb0a6);--line:light-dark(#dfe5e1,#24352c);--card:light-dark(#f5f8f6,#14231b);--green:#123d2a;--green2:light-dark(#1f6b45,#4fb37f);--hv:#ff6a13;--hvink:light-dark(#b84300,#ff8a45);--bark:light-dark(#6b4a2b,#c49a6c);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.5vw,46px)}
+h2{font-size:26px}
+h3{font-size:20px}
+.top{background:var(--green);color:#fff;padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px "Barlow Condensed",sans-serif;margin-right:auto}
+.brand svg{width:34px;height:34px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:#d8eadf;text-decoration:none;padding:9px 14px;border-radius:8px;font-weight:600}
+nav a:hover{background:#ffffff1a}
+nav a.on{background:#fff;color:var(--green)}
+nav a.new{background:var(--hv);color:#1a0d00}
+.sync{font-size:13px;color:#b9d6c5;width:100%;text-align:right;margin-top:-4px}
+main{padding:24px max(4vw,16px) 60px;max-width:1280px;margin:0 auto}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.sp{margin-left:auto}
+button,.btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--green2)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+button.pri{background:var(--green2);border-color:var(--green2);color:#fff}
+:root[data-theme=dark] button.pri{color:#06130c}
+button.hv{background:var(--hv);border-color:var(--hv);color:#1a0d00}
+button.ghost{border-color:transparent;background:transparent}
+button.danger{color:var(--warn)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:18px 0 26px}
+.fig1{background:var(--bg);padding:14px 16px}
+.fig1 b{display:block;font:700 clamp(28px,3.4vw,38px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.fig1 span{font-size:14px;color:var(--mute)}
+.fig1.hot b{color:var(--hvink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;align-items:start}
+.run{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.run li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.time{font:700 34px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.time small{display:block;font:500 14px Barlow,sans-serif;color:var(--mute);margin-top:6px}
+.who{font-weight:600;font-size:18px}
+.addr{color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tag{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.tag.lines{background:#ffe3d1;color:#7a2a00;border-color:#ffb98f}
+.tag.crew{background:color-mix(in srgb,var(--green2) 16%,var(--bg));border-color:transparent}
+.money{font:700 22px "Barlow Condensed",sans-serif;white-space:nowrap}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);text-align:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel+.panel{margin-top:18px}
+.week{display:grid;gap:8px;margin-top:12px}
+.wd{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;cursor:pointer;border-radius:6px}
+.wd.on{font-weight:700}
+.bar{height:22px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green2)}
+.wd.on .bar i{background:var(--hv)}
+.fu{list-style:none;padding:0;margin:10px 0 0}
+.fu li{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;cursor:pointer}
+.fu li div{flex:1}
+.fu small{display:block;color:var(--mute)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:18px}
+.col h3{display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:3px solid var(--line);margin-bottom:10px}
+.col[data-s=scheduled] h3{border-color:var(--green2)}.col[data-s=done] h3{border-color:var(--hv)}.col[data-s=paid] h3{border-color:var(--bark)}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;min-height:0;font-weight:400}
+.card .who{font-size:16px}
+.card .row{font-size:14px;color:var(--mute);margin-top:4px}
+.ed{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:28px;align-items:start;margin-top:18px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:14px}
+fieldset{border:0;padding:0;margin:0 0 26px}
+legend{font:700 22px "Barlow Condensed",sans-serif;padding:0;margin-bottom:10px}
+.tree{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,.7fr)) minmax(0,1.2fr) auto auto;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink);font-weight:500;margin:0}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--green2);flex:none}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:2px 16px}
+.price{position:sticky;top:90px;background:var(--green);color:#fff;border-radius:14px;padding:20px}
+.price .total{font:700 clamp(44px,6vw,64px)/1 "Barlow Condensed",sans-serif;margin:6px 0 14px;white-space:nowrap}
+.price table{width:100%;border-collapse:collapse;font-size:15px}
+.price td{padding:6px 0;border-top:1px solid #ffffff26;vertical-align:top}
+.price td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+.price .k{color:#b9d6c5;font-size:14px}
+.price button{border-color:#ffffff40;background:transparent;color:#fff;flex:1 1 auto}
+.price button.hv{background:var(--hv);color:#1a0d00;border-color:var(--hv)}
+.dirty{color:var(--hv);font-weight:600;font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);z-index:9}
+#toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);width:min(560px,calc(100% - 32px));padding:20px}
+dialog::backdrop{background:#0008}
+.note{font-size:14px;color:var(--mute)}
+.search{max-width:320px}
+.stat{font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--line)}
+@media(max-width:1000px){.board{grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}}
+@media(max-width:860px){.grid2,.ed{grid-template-columns:minmax(0,1fr)}.price{position:static}.tree{grid-template-columns:repeat(2,minmax(0,1fr))}.tree .sp1{grid-column:1/-1}}
+@media(max-width:520px){.run li{grid-template-columns:minmax(0,1fr);gap:6px}.time{font-size:28px}.time small{display:inline;margin-left:8px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="31" rx="15" ry="5" fill="#0a2a1c"/><path d="M8 18h24v13c0 2.8-5.4 5-12 5S8 33.8 8 31z" fill="#8a5a32"/><path d="M8 18v13c0 2.8 5.4 5 12 5V18z" fill="#6b4224"/><ellipse cx="20" cy="18" rx="12" ry="4.5" fill="#e9c48f"/><ellipse cx="20" cy="18" rx="7" ry="2.6" fill="none" stroke="#c49a6c" stroke-width="1"/><ellipse cx="20" cy="18" rx="3" ry="1.1" fill="#c49a6c"/><path d="M29 9l6-4 1 2-6 4z" fill="#ff6a13"/></svg><span id="co">Tree Crew Desk</span></div>
+  <nav id="nav"><a href="#today">Today</a><a href="#jobs">Jobs</a><a href="#rates">Rates</a><a href="#quote" class="new">+ New quote</a></nav>
+  <div class="sync" id="sync">Loading…</div>
+</header>
+<main id="app"><p class="note">Loading your jobs…</p></main>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><h3 id="dlgT">Copy this text</h3><p class="note">Copying was blocked here. Select the text below and copy it.</p><textarea id="dlgX" rows="10"></textarea><div class="row" style="margin-top:12px"><button class="sp" id="dlgC">Close</button></div></dialog>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const fmtDay=(s,o={weekday:'long',month:'short',day:'numeric'})=>{const d=pd(s);return d?d.toLocaleDateString(undefined,o):'No date'};
+const fmtT=t=>{if(!t)return'Any time';const[h,m]=t.split(':').map(Number);return(h%12||12)+':'+pad(m)+(h<12?' am':' pm')};
+const $$=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Math.round(n||0));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+
+const STAT=[['lead','Lead'],['quoted','Quoted'],['scheduled','Scheduled'],['done','Done, unpaid'],['paid','Paid']];
+const STATL=Object.fromEntries(STAT);
+const HAZ={none:['Open ground',1],structure:['Near a building',1.3],lines:['Near power lines',1.6]};
+const ACC={easy:['Easy, truck access',1],tight:['Tight, hand carry',1.15],back:['Backyard, no equipment access',1.3]};
+const SAFE=[['lines','Overhead lines checked; utility called if within 10 ft'],['zone','Drop zone marked and cleared'],['ppe','PPE: helmet, chaps, eye and ear protection'],['rig','Ropes, rigging and saws inspected'],['aid','First-aid kit on site; nearest hospital known'],['cust','Customer told; cars and pets moved']];
+const DEF={company:'Tree Crew Desk',perFt:7,perIn:14,stumpBase:80,stumpIn:5,haul:110,crane:1200,minimum:300,tax:0,crews:'Crew A, Crew B'};
+
+const S={jobs:[],rates:{...DEF},mode:'loading',ro:false,day:today(),draft:null,dirty:false,q:'',filter:'all'};
+let db=null;
+
+function price(j,r){
+  r={...DEF,...r};const L=[];let rem=0,st=0,hl=0;
+  (j.trees||[]).forEach((t,i)=>{
+    const h=num(t.h),d=num(t.d),hz=HAZ[t.haz]||HAZ.none;
+    const base=(h*r.perFt+d*r.perIn)*hz[1];rem+=base;
+    L.push([(t.sp||'Tree '+(i+1))+(h||d?` · ${h} ft, ${d} in`:''),base,hz[1]>1?hz[0]+' ×'+hz[1]:'']);
+    if(t.stump){const s=r.stumpBase+d*r.stumpIn;st+=s;L.push(['Stump grinding',s,''])}
+    if(j.haul){hl+=r.haul}
+  });
+  const ac=ACC[j.acc]||ACC.easy;
+  if(ac[1]>1)L.push(['Access: '+ac[0],rem*(ac[1]-1),'×'+ac[1]+' on removal']);
+  if(hl)L.push(['Haul away and cleanup',hl,(j.trees||[]).length+' × '+$$(r.haul)]);
+  if(j.crane)L.push(['Crane day',num(r.crane),'']);
+  if(num(j.adj))L.push([j.adjNote||'Adjustment',num(j.adj),'']);
+  let sub=rem*ac[1]+st+hl+(j.crane?num(r.crane):0)+num(j.adj);
+  if((j.trees||[]).length&&sub<r.minimum){L.push(['Raised to minimum job charge',r.minimum-sub,'']);sub=r.minimum}
+  const tax=sub*num(r.tax)/100;
+  return{L,sub,tax,total:sub+tax};
+}
+const tot=j=>price(j,S.rates).total;
+const treeSum=j=>{const t=j.trees||[];if(!t.length)return'No trees listed';const n=t.length;return n+(n>1?' trees':' tree')+': '+t.map(x=>(x.sp||'tree')+(x.h?' '+x.h+' ft':'')).join(', ')+(t.some(x=>x.stump)?' · stumps':'')};
+const safeN=j=>SAFE.filter(([k])=>j.safe&&j.safe[k]).length;
+
+/* ---------- storage ---------- */
+const LK='treecrewdesk.v1';
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v){S.jobs=v.jobs||[];S.rates={...DEF,...v.rates};return}}catch(e){}S.jobs=samples();}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({jobs:S.jobs,rates:S.rates}))}catch(e){}}
+async function putJob(j){
+  j.updated=Date.now();
+  const i=S.jobs.findIndex(x=>x.id===j.id);if(i<0)S.jobs.push(j);else S.jobs[i]=j;
+  if(S.mode==='db'){const{id,...body}=j;try{await db.collection('jobs').doc(id).set(JSON.parse(JSON.stringify(body)))}catch(e){fail(e);return false}}
+  else saveLocal();
+  return true;
+}
+async function delJob(id){
+  S.jobs=S.jobs.filter(x=>x.id!==id);
+  if(S.mode==='db'){try{await db.collection('jobs').doc(id).delete()}catch(e){fail(e)}}else saveLocal();
+}
+async function putRates(r){
+  S.rates=r;
+  if(S.mode==='db'){try{await db.doc('settings/main').set(r)}catch(e){fail(e)}}else saveLocal();
+}
+function fail(e){
+  if(e&&e.code==='invalid_argument'){S.ro=true;toast('You have view-only access, so changes are not saved.');}
+  else if(e&&e.code==='quota_exceeded')toast('Storage is full. Delete old paid jobs to make room.');
+  else toast('Could not save. Check your connection and try again.');
+  setSync();
+}
+function setSync(){
+  const m={loading:'Connecting…',db:'Saved for your whole team · updates live',local:'Saved on this device only'};
+  $('#sync').textContent=(S.ro?'View only · ':'')+(m[S.mode]||'');
+}
+
+/* ---------- sample jobs (example data) ---------- */
+function samples(){
+  const t=today(),x=(o)=>({id:uid(),created:Date.now(),sample:true,safe:{},acc:'easy',haul:true,...o});
+  return[
+    x({cust:'Dana Whitfield',phone:'555-0142',addr:'418 Birch Hollow Rd',date:t,time:'07:30',crew:'Crew A',status:'scheduled',trees:[{sp:'Silver maple',h:65,d:30,haz:'structure',stump:true}],notes:'Leaning toward garage. Gate code 4471.',safe:{zone:1,ppe:1,rig:1}}),
+    x({cust:'Marcus Lee',phone:'555-0177',addr:'92 Quarry Lane',date:t,time:'12:30',crew:'Crew B',status:'scheduled',acc:'back',trees:[{sp:'White pine',h:55,d:22,haz:'lines',stump:false},{sp:'Dead ash',h:40,d:16,haz:'none',stump:true}],notes:'Lines on street side. Utility ticket #88213.'}),
+    x({cust:'Hillside Church',phone:'555-0110',addr:'7 Chapel St',date:addD(t,1),time:'08:00',crew:'Crew A',status:'scheduled',crane:true,trees:[{sp:'Red oak',h:80,d:38,haz:'structure',stump:true}],notes:'Crane booked with Valley Rigging.'}),
+    x({cust:'Priya Raman',phone:'555-0163',addr:'15 Orchard Ct',date:addD(t,3),time:'09:00',crew:'Crew B',status:'scheduled',trees:[{sp:'Bradford pear',h:30,d:14,haz:'none',stump:true}]}),
+    x({cust:'Tom Kessler',phone:'555-0129',addr:'301 Ridge View Dr',date:'',status:'quoted',quoted:addD(t,-9),trees:[{sp:'Black walnut',h:50,d:20,haz:'none',stump:true},{sp:'Box elder',h:35,d:12,haz:'none',stump:true}]}),
+    x({cust:'Angela Ortiz',phone:'555-0185',addr:'66 Mill Pond Rd',date:'',status:'quoted',quoted:addD(t,-2),acc:'tight',trees:[{sp:'Sugar maple',h:60,d:26,haz:'structure',stump:false}]}),
+    x({cust:'Ray Benson',phone:'555-0101',addr:'12 Fox Run',date:'',status:'lead',trees:[],notes:'Storm damage, limb on roof. Called this morning, wants a look today.'}),
+    x({cust:'Linda Cho',phone:'555-0158',addr:'240 Cedar Ave',date:addD(t,-2),time:'08:00',crew:'Crew A',status:'done',trees:[{sp:'Spruce',h:45,d:18,haz:'none',stump:true}],safe:{lines:1,zone:1,ppe:1,rig:1,aid:1,cust:1}}),
+    x({cust:'Greg Haines',phone:'555-0133',addr:'5 Lakeshore Dr',date:addD(t,-4),time:'10:00',crew:'Crew B',status:'paid',trees:[{sp:'Willow',h:50,d:28,haz:'none',stump:true}],safe:{lines:1,zone:1,ppe:1,rig:1,aid:1,cust:1}})
+  ];
+}
+
+/* ---------- views ---------- */
+function vToday(){
+  const t=S.day,J=S.jobs,ws=addD(t,-((pd(t).getDay()+6)%7));
+  const dayJ=J.filter(j=>j.date===t&&j.status!=='lead'&&j.status!=='quoted').sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+  const week=[...Array(7)].map((_,i)=>{const d=addD(ws,i),js=J.filter(j=>j.date===d&&['scheduled','done','paid'].includes(j.status));return{d,n:js.length,v:js.reduce((s,j)=>s+tot(j),0)}});
+  const wmax=Math.max(1,...week.map(w=>w.v)),wv=week.reduce((s,w)=>s+w.v,0);
+  const unpaid=J.filter(j=>j.status==='done'),open=J.filter(j=>j.status==='quoted'),leads=J.filter(j=>j.status==='lead');
+  const stale=open.filter(j=>j.quoted&&j.quoted<=addD(today(),-5));
+  const fu=[...leads.map(j=>[j,'New lead: needs a site visit and quote']),...stale.map(j=>[j,'Quote sent '+fmtDay(j.quoted,{month:'short',day:'numeric'})+', no answer yet']),...unpaid.map(j=>[j,'Job done '+fmtDay(j.date,{month:'short',day:'numeric'})+': send invoice'])];
+  const isT=t===today();
+  return`<div class="row"><h1>${isT?'Today, ':''}${esc(fmtDay(t))}</h1><div class="row sp"><button class="sm" data-a="day" data-n="-1" aria-label="Previous day">◀</button>${isT?'':'<button class="sm" data-a="day" data-n="0">Today</button>'}<button class="sm" data-a="day" data-n="1" aria-label="Next day">▶</button></div></div>
+  <div class="figs">
+    <div class="fig1"><b>${dayJ.length}</b><span>${dayJ.length===1?'job':'jobs'} on this day · ${$$(dayJ.reduce((s,j)=>s+tot(j),0))}</span></div>
+    <div class="fig1"><b>${$$(wv)}</b><span>booked this week</span></div>
+    <div class="fig1 ${unpaid.length?'hot':''}"><b>${$$(unpaid.reduce((s,j)=>s+tot(j),0))}</b><span>waiting on payment (${unpaid.length})</span></div>
+    <div class="fig1"><b>${$$(open.reduce((s,j)=>s+tot(j),0))}</b><span>in open quotes (${open.length})</span></div>
+  </div>
+  <div class="grid2"><section><h2 style="margin-bottom:12px">Run sheet</h2>${dayJ.length?`<ol class="run">${dayJ.map(runItem).join('')}</ol>`:`<div class="empty">Nothing booked for this day.<br><br><button class="hv" data-a="go" data-h="quote">Write a quote</button></div>`}</section>
+  <aside><div class="panel"><h3>Week load</h3><p class="note" style="margin:4px 0 0">Booked value per day. Tap a day to open its run sheet.</p><div class="week">${week.map(w=>`<div class="wd ${w.d===t?'on':''}" data-a="setday" data-d="${w.d}" role="button" tabindex="0"><span>${esc(fmtDay(w.d,{weekday:'short'}))} ${pd(w.d).getDate()}</span><div class="bar"><i style="width:${(w.v/wmax*100).toFixed(1)}%"></i></div><span class="money" style="font-size:16px">${w.n?$$(w.v):'—'}</span></div>`).join('')}</div></div>
+  <div class="panel"><h3>Follow up (${fu.length})</h3>${fu.length?`<ul class="fu">${fu.map(([j,why])=>`<li data-a="open" data-id="${esc(j.id)}" role="button" tabindex="0"><div><b>${esc(j.cust)}</b><small>${esc(why)}</small></div><span class="money" style="font-size:17px">${j.trees&&j.trees.length?$$(tot(j)):''}</span></li>`).join('')}</ul>`:'<p class="note">All caught up.</p>'}</div></aside></div>`;
+}
+function runItem(j){
+  const lines=(j.trees||[]).some(t=>t.haz==='lines'),n=safeN(j);
+  return`<li><div class="time">${j.time?esc(fmtT(j.time).slice(0,-3))+'<small>'+esc(fmtT(j.time).slice(-2))+'</small>':'—<small>Any time</small>'}</div><div>
+  <div class="row"><span class="who">${esc(j.cust)}</span><span class="money sp">${$$(tot(j))}</span></div>
+  <div class="addr">${esc(j.addr)}${j.phone?' · '+esc(j.phone):''}</div>
+  <div class="tags">${j.crew?`<span class="tag crew">${esc(j.crew)}</span>`:''}<span class="tag">${esc(treeSum(j))}</span>${lines?'<span class="tag lines">Power lines: utility clearance first</span>':''}${j.crane?'<span class="tag">Crane</span>':''}<span class="tag">Safety ${n}/${SAFE.length}</span><span class="tag">${esc(STATL[j.status])}</span></div>
+  ${j.notes?`<div class="note">${esc(j.notes)}</div>`:''}
+  <div class="row" style="margin-top:10px"><button class="sm" data-a="open" data-id="${esc(j.id)}">Open job</button>${j.status==='scheduled'?`<button class="sm pri" data-a="st" data-s="done" data-id="${esc(j.id)}">Mark done</button>`:''}${j.status==='done'?`<button class="sm hv" data-a="st" data-s="paid" data-id="${esc(j.id)}">Mark paid</button><button class="sm" data-a="copy" data-k="inv" data-id="${esc(j.id)}">Copy invoice</button>`:''}</div></div></li>`;
+}
+function vJobs(){
+  const q=S.q.toLowerCase(),J=S.jobs.filter(j=>!q||[j.cust,j.addr,j.phone,j.notes,treeSum(j)].join(' ').toLowerCase().includes(q));
+  const sorted=s=>J.filter(j=>j.status===s).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
+  return`<div class="row"><h1>Jobs</h1><input class="search sp" id="q" type="search" placeholder="Search name, street, tree…" value="${esc(S.q)}" aria-label="Search jobs"></div>
+  <div class="board">${STAT.map(([s,l])=>{const js=sorted(s);return`<div class="col" data-s="${s}"><h3><span>${l}</span><span class="stat">${js.length}</span></h3>${js.map(j=>`<button class="card" data-a="open" data-id="${esc(j.id)}"><div class="who">${esc(j.cust||'Unnamed')}</div><div class="row"><span>${esc(j.addr||'')}</span></div><div class="row"><span>${j.date?esc(fmtDay(j.date,{weekday:'short',month:'short',day:'numeric'})):'No date'}</span><span class="money sp" style="font-size:17px;color:var(--ink)">${j.trees&&j.trees.length?$$(tot(j)):''}</span></div></button>`).join('')||'<p class="note">None</p>'}</div>`}).join('')}</div>`;
+}
+function vEdit(){
+  const j=S.draft,crews=String(S.rates.crews||'').split(',').map(s=>s.trim()).filter(Boolean),isNew=!S.jobs.some(x=>x.id===j.id);
+  const f=(k,l,type='text',extra='')=>`<div><label for="f-${k}">${l}</label><input id="f-${k}" data-f="${k}" type="${type}" value="${esc(j[k]??'')}" ${extra}></div>`;
+  return`<div class="row"><h1>${isNew?'New quote':esc(j.cust||'Job')}</h1><span class="dirty" id="dirty"></span></div>
+  <div class="ed"><form id="ef" autocomplete="off">
+  <fieldset><legend>Customer</legend><div class="fgrid">${f('cust','Name')}${f('phone','Phone','tel')}<div style="grid-column:1/-1">${f('addr','Job address')}</div></div></fieldset>
+  <fieldset><legend>Trees</legend><div id="trees">${treesHtml(j)}</div><button type="button" data-a="addtree" style="margin-top:8px">+ Add tree</button></fieldset>
+  <fieldset><legend>Site and extras</legend><div class="fgrid"><div><label for="f-acc">Access</label><select id="f-acc" data-f="acc">${Object.entries(ACC).map(([k,v])=>`<option value="${k}" ${j.acc===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+  ${f('adj','Adjustment, $ (minus for discount)','number','step="5"')}${f('adjNote','Adjustment note')}</div>
+  <div class="checks" style="margin-top:8px"><label class="chk"><input type="checkbox" data-f="haul" ${j.haul?'checked':''}>Haul away wood and debris</label><label class="chk"><input type="checkbox" data-f="crane" ${j.crane?'checked':''}>Crane needed (${$$(S.rates.crane)})</label></div></fieldset>
+  <fieldset><legend>Schedule</legend><div class="fgrid"><div><label for="f-status">Status</label><select id="f-status" data-f="status">${STAT.map(([k,l])=>`<option value="${k}" ${j.status===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  ${f('date','Work date','date')}${f('time','Start time','time')}<div><label for="f-crew">Crew</label><select id="f-crew" data-f="crew"><option value="">Not assigned</option>${crews.map(c=>`<option ${j.crew===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
+  <div style="margin-top:14px"><label for="f-notes">Notes for the crew</label><textarea id="f-notes" data-f="notes">${esc(j.notes||'')}</textarea></div></fieldset>
+  <fieldset><legend>Job-site safety check</legend><div class="checks">${SAFE.map(([k,l])=>`<label class="chk"><input type="checkbox" data-safe="${k}" ${j.safe&&j.safe[k]?'checked':''}>${l}</label>`).join('')}</div><p class="note">Emergency: call 911. Stay 10 ft from overhead lines; only line-clearance qualified arborists work closer.</p></fieldset>
+  </form><aside class="price" id="price"></aside></div>`;
+}
+function treesHtml(j){
+  const T=j.trees||[];
+  if(!T.length)return'<p class="note">No trees yet. Add each tree to price it.</p>';
+  return T.map((t,i)=>`<div class="tree"><div class="sp1"><label for="t${i}sp">Tree ${i+1} species</label><input id="t${i}sp" data-t="${i}" data-k="sp" value="${esc(t.sp||'')}" placeholder="e.g. Red oak"></div>
+  <div><label for="t${i}h">Height, ft</label><input id="t${i}h" data-t="${i}" data-k="h" type="number" min="0" inputmode="numeric" value="${esc(t.h??'')}"></div>
+  <div><label for="t${i}d">Trunk, in</label><input id="t${i}d" data-t="${i}" data-k="d" type="number" min="0" inputmode="numeric" value="${esc(t.d??'')}" title="Diameter at chest height"></div>
+  <div><label for="t${i}z">Hazard</label><select id="t${i}z" data-t="${i}" data-k="haz">${Object.entries(HAZ).map(([k,v])=>`<option value="${k}" ${t.haz===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+  <label class="chk"><input type="checkbox" data-t="${i}" data-k="stump" ${t.stump?'checked':''}>Stump</label>
+  <button type="button" class="ghost danger sm" data-a="deltree" data-i="${i}" aria-label="Remove tree ${i+1}">Remove</button></div>`).join('');
+}
+function drawPrice(){
+  const j=S.draft,p=price(j,S.rates),el=$('#price');if(!el)return;
+  el.innerHTML=`<div class="k">Estimate total${num(S.rates.tax)?' incl. '+num(S.rates.tax)+'% tax':''}</div><div class="total">${$$(p.total)}</div>
+  ${p.L.length?`<table>${p.L.map(([l,a,n])=>`<tr><td>${esc(l)}${n?`<div class="k">${esc(n)}</div>`:''}</td><td>${$$(a)}</td></tr>`).join('')}${p.tax?`<tr><td>Tax</td><td>${$$(p.tax)}</td></tr>`:''}</table>`:'<p class="k">Add a tree with height and trunk size to see the price.</p>'}
+  <div class="row" style="margin-top:16px"><button class="hv" data-a="save">${S.dirty?'Save job':'Saved'}</button><button data-a="copy" data-k="quote">Copy quote text</button><button data-a="copy" data-k="inv">Copy invoice</button>${S.jobs.some(x=>x.id===j.id)?'<button data-a="del">Delete</button>':''}</div>
+  <p class="k" style="margin:12px 0 0">Prices come from your rates. Change them under Rates.</p>`;
+  const d=$('#dirty');if(d)d.textContent=S.dirty?'Unsaved changes':'';
+}
+function vRates(){
+  const r=S.rates,f=(k,l,type='number',h='')=>`<div><label for="r-${k}">${l}</label><input id="r-${k}" data-r="${k}" type="${type}" step="any" value="${esc(r[k]??'')}">${h?`<div class="note">${h}</div>`:''}</div>`;
+  const nS=S.jobs.filter(j=>j.sample).length;
+  return`<h1>Rates and settings</h1><p class="note" style="max-width:62ch">Every quote is priced from these numbers. Removal = (height × per-foot + trunk diameter × per-inch) × hazard factor (near structures ×1.3, near lines ×1.6), then the access factor.</p>
+  <form id="rf" class="panel" style="margin-top:18px"><div class="fgrid">${f('company','Company name','text')}${f('crews','Crews, comma separated','text')}
+  ${f('perFt','Removal, $ per foot of height')}${f('perIn','Removal, $ per inch of trunk')}${f('stumpBase','Stump grinding, base $')}${f('stumpIn','Stump grinding, $ per inch')}
+  ${f('haul','Haul away, $ per tree')}${f('crane','Crane day, $')}${f('minimum','Minimum job charge, $')}${f('tax','Sales tax, %')}</div>
+  <div class="row" style="margin-top:16px"><button class="hv" type="submit">Save rates</button><button type="button" data-a="resetrates">Restore defaults</button></div></form>
+  <div class="panel"><h3>Your data</h3><p class="note">${S.mode==='db'?'Jobs are stored with this page and shared live with everyone you share it with.':'Jobs are stored in this browser only.'} ${S.jobs.length} jobs on file${nS?`, ${nS} of them examples`:''}.</p>
+  <div class="row">${nS?'<button data-a="clearsamples" class="danger">Remove example jobs</button>':'<button data-a="addsamples">Load example jobs</button>'}<button data-a="copyjson">Copy all data as JSON</button></div></div>`;
+}
+
+/* ---------- routing & render ---------- */
+function route(){return(location.hash||'#today').slice(1)}
+function render(){
+  const r=route();$('#co').textContent=S.rates.company||DEF.company;
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r&&r!=='quote'));
+  const app=$('#app');
+  if(r==='quote'||r.startsWith('job-')){
+    const id=r.startsWith('job-')?r.slice(4):null;
+    if(!S.draft||(id&&S.draft.id!==id)||(!id&&S.jobs.some(x=>x.id===S.draft.id))){
+      const src=id&&S.jobs.find(x=>x.id===id);
+      if(id&&!src){app.innerHTML=S.mode==='loading'?'<p class="note">Loading…</p>':'<div class="empty">That job was deleted or does not exist.</div>';return}
+      S.draft=src?JSON.parse(JSON.stringify(src)):{id:uid(),created:Date.now(),status:'quoted',acc:'easy',haul:true,trees:[{sp:'',h:'',d:'',haz:'none',stump:true}],safe:{}};S.dirty=false;
+    }
+    app.innerHTML=vEdit();drawPrice();
+  }else{S.draft=null;S.dirty=false;app.innerHTML=r==='jobs'?vJobs():r==='rates'?vRates():vToday()}
+  document.title=(S.rates.company||'Tree Crew Desk');
+}
+function rerenderSafe(){ // live data arrived: don't clobber an open editor or a focused search box
+  const r=route();
+  if(r==='quote'||r.startsWith('job-')){if(!S.dirty&&S.draft&&r.startsWith('job-')){S.draft=null}if(!S.dirty)render();return}
+  if(r==='jobs'&&document.activeElement&&document.activeElement.id==='q')return;
+  if(r==='rates'&&document.activeElement&&document.activeElement.closest('#rf'))return;
+  render();
+}
+window.addEventListener('hashchange',()=>{if(S.dirty&&!confirmLeave())return;render();scrollTo(0,0)});
+let leaveOk=false;function confirmLeave(){if(leaveOk){leaveOk=false;return true}toast('Unsaved changes were discarded.');S.dirty=false;return true}
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+async function copy(text,title){try{await navigator.clipboard.writeText(text);toast('Copied. Paste it into a text or email.')}catch(e){$('#dlgT').textContent=title;$('#dlgX').value=text;$('#dlg').showModal();$('#dlgX').select()}}
+function msg(j,kind){
+  const p=price(j,S.rates),co=S.rates.company||DEF.company,first=(j.cust||'').split(' ')[0]||'there';
+  const lines=p.L.map(([l,a])=>`- ${l}: ${$$(a)}`).join('\n')+(p.tax?`\n- Tax: ${$$(p.tax)}`:'');
+  if(kind==='inv')return`INVOICE · ${co}\nCustomer: ${j.cust||''}\nJob address: ${j.addr||''}\nWork date: ${j.date?fmtDay(j.date):'—'}\n\n${lines}\n\nAMOUNT DUE: ${$$(p.total)}\nThank you for your business.`;
+  return`Hi ${first}, here is your estimate from ${co} for ${j.addr||'your property'}:\n\n${lines}\n\nTotal: ${$$(p.total)}\nIncludes ${j.haul?'cleanup and haul-away':'cutting only; wood left on site'}. Reply to pick a date. Thanks!`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='day'){S.day=b.dataset.n==='0'?today():addD(S.day,+b.dataset.n);render()}
+  else if(a==='setday'){S.day=b.dataset.d;render()}
+  else if(a==='go')location.hash=b.dataset.h;
+  else if(a==='open')location.hash='job-'+b.dataset.id;
+  else if(a==='st'){const j=S.jobs.find(x=>x.id===b.dataset.id);if(!j)return;const c={...j,status:b.dataset.s};if(await putJob(c)){toast(c.status==='paid'?'Marked paid.':'Marked done. It is now in Follow up until paid.');render()}}
+  else if(a==='addtree'){S.draft.trees=[...(S.draft.trees||[]),{sp:'',h:'',d:'',haz:'none',stump:true}];S.dirty=true;$('#trees').innerHTML=treesHtml(S.draft);drawPrice();$('#t'+(S.draft.trees.length-1)+'sp').focus()}
+  else if(a==='deltree'){S.draft.trees.splice(+b.dataset.i,1);S.dirty=true;$('#trees').innerHTML=treesHtml(S.draft);drawPrice()}
+  else if(a==='save'){const j=S.draft;if(!j.cust){toast('Add the customer name first.');$('#f-cust').focus();return}
+    if(j.status==='quoted'&&!j.quoted)j.quoted=today();delete j.sample;
+    const isNew=!S.jobs.some(x=>x.id===j.id);
+    if(await putJob(JSON.parse(JSON.stringify(j)))){S.dirty=false;toast('Saved.');if(isNew){leaveOk=true;location.hash='job-'+j.id}else drawPrice()}}
+  else if(a==='del'){if(b.dataset.sure){await delJob(S.draft.id);S.dirty=false;leaveOk=true;toast('Job deleted.');location.hash='jobs'}else{b.dataset.sure=1;b.textContent='Tap again to delete';b.classList.add('danger')}}
+  else if(a==='copy'){const j=b.dataset.id?S.jobs.find(x=>x.id===b.dataset.id):S.draft;if(j)copy(msg(j,b.dataset.k),b.dataset.k==='inv'?'Invoice':'Quote')}
+  else if(a==='resetrates'){await putRates({...DEF});render();toast('Default rates restored.')}
+  else if(a==='clearsamples'){for(const j of S.jobs.filter(x=>x.sample))await delJob(j.id);render();toast('Example jobs removed.')}
+  else if(a==='addsamples'){for(const j of samples())await putJob(j);render();toast('Example jobs added.')}
+  else if(a==='copyjson')copy(JSON.stringify({rates:S.rates,jobs:S.jobs},null,1),'All data');
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='q'){S.q=t.value;const pos=t.selectionStart;$('#app').innerHTML=vJobs();const n=$('#q');n.focus();n.setSelectionRange(pos,pos);return}
+  if(!S.draft||!t.closest('#ef'))return;
+  const v=t.type==='checkbox'?t.checked:t.value;
+  if(t.dataset.f)S.draft[t.dataset.f]=v;
+  else if(t.dataset.safe)S.draft.safe={...S.draft.safe,[t.dataset.safe]:v};
+  else if(t.dataset.t)S.draft.trees[+t.dataset.t][t.dataset.k]=v;
+  if(t.dataset.f==='date'&&v&&S.draft.status!=='done'&&S.draft.status!=='paid')S.draft.status='scheduled',$('#f-status').value='scheduled';
+  S.dirty=true;drawPrice();
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();if(e.target.id!=='rf')return;
+  const r={...S.rates};e.target.querySelectorAll('[data-r]').forEach(i=>{r[i.dataset.r]=i.type==='number'?num(i.value):i.value.trim()});
+  await putRates(r);render();toast('Rates saved. Open quotes now use them.');
+});
+$('#dlgC').onclick=()=>$('#dlg').close();
+window.addEventListener('beforeunload',e=>{if(S.dirty){e.preventDefault();e.returnValue=''}});
+
+/* ---------- boot ---------- */
+render();
+(async()=>{
+  db=window.claude&&window.claude.use?await window.claude.use('db').catch(()=>null):null;
+  if(!db){S.mode='local';loadLocal();setSync();render();return}
+  S.mode='db';setSync();
+  const timer=setTimeout(()=>{if(!S.jobs.length)$('#sync').textContent='Still connecting… your jobs may be out of date.'},10000);
+  db.collection('jobs').onSnapshot(snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(timer);
+    S.jobs=snap.docs.map(d=>({...d.data(),id:d.id}));setSync();rerenderSafe();
+  },err=>{clearTimeout(timer);$('#sync').textContent='Live updates stopped. Reopen the page to reconnect.'});
+  db.doc('settings/main').onSnapshot(d=>{if(d.exists){S.rates={...DEF,...d.data()};rerenderSafe()}},()=>{});
+})();
+}
+</script>
+</body>
+</html>

@@ -106,6 +106,15 @@ dialog::backdrop{background:#0008}
 .note{font-size:14px;color:var(--mute)}
 .search{max-width:320px}
 .stat{font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--line)}
+.mail{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;background:var(--bg)}
+.mail.need{border-color:var(--hv);border-width:2px}
+.mail pre{white-space:pre-wrap;font:15px/1.5 Barlow,sans-serif;margin:8px 0;padding:10px 12px;background:var(--card);border-radius:8px;max-height:220px;overflow:auto}
+.lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:4px 16px;font-size:14px;margin:8px 0}
+.lead b{color:var(--mute);font-weight:600}
+.tag.urg{background:#ffe3d1;color:#7a2a00;border-color:#ffb98f}
+.tag.ok{background:color-mix(in srgb,var(--green2) 16%,var(--bg));border-color:transparent}
+#ibn{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:var(--hv);color:#1a0d00;font-size:13px;text-align:center}
+#ibn:empty{display:none}
 @media(max-width:1000px){.board{grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}}
 @media(max-width:860px){.grid2,.ed{grid-template-columns:minmax(0,1fr)}.price{position:static}.tree{grid-template-columns:repeat(2,minmax(0,1fr))}.tree .sp1{grid-column:1/-1}}
 @media(max-width:520px){.run li{grid-template-columns:minmax(0,1fr);gap:6px}.time{font-size:28px}.time small{display:inline;margin-left:8px}}
@@ -115,7 +124,7 @@ dialog::backdrop{background:#0008}
 <body>
 <header class="top">
   <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="31" rx="15" ry="5" fill="#0a2a1c"/><path d="M8 18h24v13c0 2.8-5.4 5-12 5S8 33.8 8 31z" fill="#8a5a32"/><path d="M8 18v13c0 2.8 5.4 5 12 5V18z" fill="#6b4224"/><ellipse cx="20" cy="18" rx="12" ry="4.5" fill="#e9c48f"/><ellipse cx="20" cy="18" rx="7" ry="2.6" fill="none" stroke="#c49a6c" stroke-width="1"/><ellipse cx="20" cy="18" rx="3" ry="1.1" fill="#c49a6c"/><path d="M29 9l6-4 1 2-6 4z" fill="#ff6a13"/></svg><span id="co">Tree Crew Desk</span></div>
-  <nav id="nav"><a href="#today">Today</a><a href="#jobs">Jobs</a><a href="#rates">Rates</a><a href="#quote" class="new">+ New quote</a></nav>
+  <nav id="nav"><a href="#today">Today</a><a href="#jobs">Jobs</a><a href="#inbox">Inbox<span id="ibn"></span></a><a href="#rates">Rates</a><a href="#quote" class="new">+ New quote</a></nav>
   <div class="sync" id="sync">Loading…</div>
 </header>
 <main id="app"><p class="note">Loading your jobs…</p></main>
@@ -141,9 +150,12 @@ const STATL=Object.fromEntries(STAT);
 const HAZ={none:['Open ground',1],structure:['Near a building',1.3],lines:['Near power lines',1.6]};
 const ACC={easy:['Easy, truck access',1],tight:['Tight, hand carry',1.15],back:['Backyard, no equipment access',1.3]};
 const SAFE=[['lines','Overhead lines checked; utility called if within 10 ft'],['zone','Drop zone marked and cleared'],['ppe','PPE: helmet, chaps, eye and ear protection'],['rig','Ropes, rigging and saws inspected'],['aid','First-aid kit on site; nearest hospital known'],['cust','Customer told; cars and pets moved']];
-const DEF={company:'Tree Crew Desk',perFt:7,perIn:14,stumpBase:80,stumpIn:5,haul:110,crane:1200,minimum:300,tax:0,crews:'Crew A, Crew B'};
+const DEF={company:'Tree Crew Desk',perFt:7,perIn:14,stumpBase:80,stumpIn:5,haul:110,crane:1200,minimum:300,tax:0,crews:'Crew A, Crew B',emInquiry:'auto',emPrice:'review',emBooking:'review',emOther:'flag',emReminder:true,emChase:7,emSign:''};
+const EMK={inquiry:'General inquiry or site-visit request',price:'Asks for a price',booking:'Wants to book or change a date',other:'Complaint, damage claim or anything else'};
+const EMACT={auto:'Reply on its own',review:'Write a reply, I approve',flag:'Flag for me, no reply'};
+const EMST={review:'Waiting for your OK',flagged:'Flagged for you',approved:'Approved, sends on next check',sent:'Replied',draft:'Draft saved in Gmail',dismissed:'Dismissed'};
 
-const S={jobs:[],rates:{...DEF},mode:'loading',ro:false,day:today(),draft:null,dirty:false,q:'',filter:'all'};
+const S={inbox:[],outbox:[],agent:null,jobs:[],rates:{...DEF},mode:'loading',ro:false,day:today(),draft:null,dirty:false,q:'',filter:'all'};
 let db=null;
 
 function price(j,r){
@@ -171,13 +183,18 @@ const safeN=j=>SAFE.filter(([k])=>j.safe&&j.safe[k]).length;
 
 /* ---------- storage ---------- */
 const LK='treecrewdesk.v1';
-function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v){S.jobs=v.jobs||[];S.rates={...DEF,...v.rates};return}}catch(e){}S.jobs=samples();}
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({jobs:S.jobs,rates:S.rates}))}catch(e){}}
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LK)||'null');if(v){S.jobs=v.jobs||[];S.inbox=v.inbox||[];S.outbox=v.outbox||[];S.rates={...DEF,...v.rates};return}}catch(e){}S.jobs=samples();}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({jobs:S.jobs,rates:S.rates,inbox:S.inbox,outbox:S.outbox}))}catch(e){}}
 async function putJob(j){
   j.updated=Date.now();
   const i=S.jobs.findIndex(x=>x.id===j.id);if(i<0)S.jobs.push(j);else S.jobs[i]=j;
   if(S.mode==='db'){const{id,...body}=j;try{await db.collection('jobs').doc(id).set(JSON.parse(JSON.stringify(body)))}catch(e){fail(e);return false}}
   else saveLocal();
+  return true;
+}
+async function putDoc(col,o){
+  const arr=S[col],i=arr.findIndex(x=>x.id===o.id);if(i<0)arr.push(o);else arr[i]=o;
+  if(S.mode==='db'){const{id,...body}=o;try{await db.collection(col).doc(id).set(JSON.parse(JSON.stringify(body)))}catch(e){fail(e);return false}}else saveLocal();
   return true;
 }
 async function delJob(id){
@@ -256,7 +273,7 @@ function vEdit(){
   const f=(k,l,type='text',extra='')=>`<div><label for="f-${k}">${l}</label><input id="f-${k}" data-f="${k}" type="${type}" value="${esc(j[k]??'')}" ${extra}></div>`;
   return`<div class="row"><h1>${isNew?'New quote':esc(j.cust||'Job')}</h1><span class="dirty" id="dirty"></span></div>
   <div class="ed"><form id="ef" autocomplete="off">
-  <fieldset><legend>Customer</legend><div class="fgrid">${f('cust','Name')}${f('phone','Phone','tel')}<div style="grid-column:1/-1">${f('addr','Job address')}</div></div></fieldset>
+  <fieldset><legend>Customer</legend><div class="fgrid">${f('cust','Name')}${f('phone','Phone','tel')}${f('email','Email','email')}<div style="grid-column:1/-1">${f('addr','Job address')}</div></div></fieldset>
   <fieldset><legend>Trees</legend><div id="trees">${treesHtml(j)}</div><button type="button" data-a="addtree" style="margin-top:8px">+ Add tree</button></fieldset>
   <fieldset><legend>Site and extras</legend><div class="fgrid"><div><label for="f-acc">Access</label><select id="f-acc" data-f="acc">${Object.entries(ACC).map(([k,v])=>`<option value="${k}" ${j.acc===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
   ${f('adj','Adjustment, $ (minus for discount)','number','step="5"')}${f('adjNote','Adjustment note')}</div>
@@ -281,7 +298,7 @@ function drawPrice(){
   const j=S.draft,p=price(j,S.rates),el=$('#price');if(!el)return;
   el.innerHTML=`<div class="k">Estimate total${num(S.rates.tax)?' incl. '+num(S.rates.tax)+'% tax':''}</div><div class="total">${$$(p.total)}</div>
   ${p.L.length?`<table>${p.L.map(([l,a,n])=>`<tr><td>${esc(l)}${n?`<div class="k">${esc(n)}</div>`:''}</td><td>${$$(a)}</td></tr>`).join('')}${p.tax?`<tr><td>Tax</td><td>${$$(p.tax)}</td></tr>`:''}</table>`:'<p class="k">Add a tree with height and trunk size to see the price.</p>'}
-  <div class="row" style="margin-top:16px"><button class="hv" data-a="save">${S.dirty?'Save job':'Saved'}</button><button data-a="copy" data-k="quote">Copy quote text</button><button data-a="copy" data-k="inv">Copy invoice</button>${S.jobs.some(x=>x.id===j.id)?'<button data-a="del">Delete</button>':''}</div>
+  <div class="row" style="margin-top:16px"><button class="hv" data-a="save">${S.dirty?'Save job':'Saved'}</button><button data-a="mail" data-k="quote">Email quote</button><button data-a="mail" data-k="inv">Email invoice</button><button data-a="copy" data-k="quote">Copy quote text</button><button data-a="copy" data-k="inv">Copy invoice</button>${S.jobs.some(x=>x.id===j.id)?'<button data-a="del">Delete</button>':''}</div>
   <p class="k" style="margin:12px 0 0">Prices come from your rates. Change them under Rates.</p>`;
   const d=$('#dirty');if(d)d.textContent=S.dirty?'Unsaved changes':'';
 }
@@ -292,15 +309,42 @@ function vRates(){
   <form id="rf" class="panel" style="margin-top:18px"><div class="fgrid">${f('company','Company name','text')}${f('crews','Crews, comma separated','text')}
   ${f('perFt','Removal, $ per foot of height')}${f('perIn','Removal, $ per inch of trunk')}${f('stumpBase','Stump grinding, base $')}${f('stumpIn','Stump grinding, $ per inch')}
   ${f('haul','Haul away, $ per tree')}${f('crane','Crane day, $')}${f('minimum','Minimum job charge, $')}${f('tax','Sales tax, %')}</div>
-  <div class="row" style="margin-top:16px"><button class="hv" type="submit">Save rates</button><button type="button" data-a="resetrates">Restore defaults</button></div></form>
-  <div class="panel"><h3>Your data</h3><p class="note">${S.mode==='db'?'Jobs are stored with this page and shared live with everyone you share it with.':'Jobs are stored in this browser only.'} ${S.jobs.length} jobs on file${nS?`, ${nS} of them examples`:''}.</p>
+  <h3 style="margin:26px 0 4px">Email assistant</h3><p class="note" style="margin:0 0 12px">What happens when a customer emails you. Quotes and invoices you send from a job always go out as written.</p>
+  <div class="fgrid">${Object.entries(EMK).map(([k,l])=>{const key='em'+k[0].toUpperCase()+k.slice(1);return`<div><label for="r-${key}">${l}</label><select id="r-${key}" data-r="${key}">${Object.entries(EMACT).filter(([a])=>k!=='other'||a!=='auto').map(([a,al])=>`<option value="${a}" ${r[key]===a?'selected':''}>${al}</option>`).join('')}</select></div>`}).join('')}
+  ${f('emChase','Payment reminder after, days (0 = off)')}<div><label for="r-emSign">Email signature</label><textarea id="r-emSign" data-r="emSign" rows="3" placeholder="Name, company, phone">${esc(r.emSign||'')}</textarea></div></div>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" data-r="emReminder" ${r.emReminder?'checked':''}>Email customers a reminder the day before their job</label>
+  <div class="row" style="margin-top:16px"><button class="hv" type="submit">Save settings</button><button type="button" data-a="resetrates">Restore defaults</button></div></form>
+  <div class="panel"><h3>Your data</h3><p class="note">${S.mode==='db'?'Jobs are stored with this page and shared live with everyone you share it with.':'Jobs are stored in this browser only.'} ${S.jobs.length} ${S.jobs.length===1?'job':'jobs'} on file${nS?`, ${nS} of them examples`:''}.</p>
   <div class="row">${nS?'<button data-a="clearsamples" class="danger">Remove example jobs</button>':'<button data-a="addsamples">Load example jobs</button>'}<button data-a="copyjson">Copy all data as JSON</button></div></div>`;
 }
+
+function vInbox(){
+  const need=S.inbox.filter(m=>m.state==='review'||m.state==='flagged').sort(byRecv),done=S.inbox.filter(m=>!(m.state==='review'||m.state==='flagged')).sort(byRecv);
+  const out=[...S.outbox].sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,20),ag=S.agent;
+  const status=ag&&ag.lastRun?`Email last checked ${esc(when(ag.lastRun))}${ag.note?' · '+esc(ag.note):''}`:'';
+  return`<div class="row"><h1>Inbox</h1><span class="note sp">${status}</span></div>
+  ${!ag?`<div class="panel" style="margin-top:18px"><h3>Email isn't connected yet</h3><p class="note" style="margin:6px 0 0;max-width:68ch">Once the email assistant is linked to your Gmail, it checks for customer emails about once an hour. Each one shows up here with the customer's details pulled out and a reply written for you. Your rules under Rates decide which replies go out on their own and which wait for you. Quotes and invoices you email from a job wait in Outgoing until then.</p></div>`:''}
+  <h2 style="margin:24px 0 12px">Needs you (${need.length})</h2>${need.length?need.map(mailCard).join(''):'<div class="empty">Nothing waiting. New emails that need a decision show up here.</div>'}
+  <h2 style="margin:28px 0 12px">Outgoing (${out.length})</h2>${out.length?`<ul class="fu">${out.map(o=>`<li ${o.jobId?`data-a="open" data-id="${esc(o.jobId)}" role="button" tabindex="0"`:''}><div><b>${esc(o.subject)}</b><small>To ${esc(o.to)} · ${esc({queued:'Queued, goes out on the next check',sent:'Sent',drafted:'Saved as a Gmail draft',failed:'Failed: '+(o.error||'unknown error')}[o.state]||o.state)}</small></div></li>`).join('')}</ul>`:'<p class="note">Nothing sent from the app yet. Use Email quote or Email invoice on a job.</p>'}
+  <details style="margin-top:28px"><summary class="cond" style="font-size:22px;cursor:pointer">Handled (${done.length})</summary><div style="margin-top:12px">${done.map(mailCard).join('')||'<p class="note">None yet.</p>'}</div></details>`;
+}
+const byRecv=(a,b)=>String(b.received||'').localeCompare(String(a.received||''));
+const when=v=>{const d=new Date(v);return isNaN(d)?String(v):d.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
+function mailCard(m){
+  const L=m.lead||{},open=m.state==='review'||m.state==='flagged',id=esc(m.id);
+  const lead=[['Name',L.cust],['Phone',L.phone],['Email',L.email||m.from],['Address',L.addr],['Trees',L.trees],['Notes',L.notes]].filter(x=>x[1]);
+  return`<div class="mail ${open?'need':''}"><div class="row"><b style="font-size:17px">${esc(m.name||m.from)}</b><span class="note">${esc(when(m.received))}</span><span class="sp"></span>${m.urgent?'<span class="tag urg">Urgent</span>':''}<span class="tag">${esc((EMK[m.kind]||'Other').split(' or ')[0])}</span><span class="tag ${open?'':'ok'}">${esc(EMST[m.state]||m.state)}</span></div>
+  <div style="margin-top:6px;font-weight:600">${esc(m.subject||'(no subject)')}</div><pre>${esc(m.body||'')}</pre>
+  ${lead.length?`<div class="lead">${lead.map(([k,v])=>`<div><b>${k}:</b> ${esc(v)}</div>`).join('')}</div>`:''}
+  ${m.reply&&m.reply.body?`<label for="rp-${id}" style="margin-top:10px">${open?'Suggested reply. Edit it if you like.':'Reply'}</label><textarea id="rp-${id}" rows="6" ${open?'':'readonly'}>${esc(m.reply.body)}</textarea>`:''}
+  <div class="row" style="margin-top:10px">${open&&m.reply&&m.reply.body?`<button class="sm hv" data-a="approve" data-id="${id}">Approve and send</button>`:''}${m.jobId&&S.jobs.some(j=>j.id===m.jobId)?`<button class="sm" data-a="open" data-id="${esc(m.jobId)}">Open job</button>`:`<button class="sm pri" data-a="mkjob" data-id="${id}">Make a job</button>`}${open?`<button class="sm ghost" data-a="dismiss" data-id="${id}">Dismiss</button>`:''}</div></div>`;
+}
+function setBadge(){const n=S.inbox.filter(m=>m.state==='review'||m.state==='flagged').length;$('#ibn').textContent=n||''}
 
 /* ---------- routing & render ---------- */
 function route(){return(location.hash||'#today').slice(1)}
 function render(){
-  const r=route();$('#co').textContent=S.rates.company||DEF.company;
+  const r=route();setBadge();$('#co').textContent=S.rates.company||DEF.company;
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r&&r!=='quote'));
   const app=$('#app');
   if(r==='quote'||r.startsWith('job-')){
@@ -311,7 +355,7 @@ function render(){
       S.draft=src?JSON.parse(JSON.stringify(src)):{id:uid(),created:Date.now(),status:'quoted',acc:'easy',haul:true,trees:[{sp:'',h:'',d:'',haz:'none',stump:true}],safe:{}};S.dirty=false;
     }
     app.innerHTML=vEdit();drawPrice();
-  }else{S.draft=null;S.dirty=false;app.innerHTML=r==='jobs'?vJobs():r==='rates'?vRates():vToday()}
+  }else{S.draft=null;S.dirty=false;app.innerHTML=r==='inbox'?vInbox():r==='jobs'?vJobs():r==='rates'?vRates():vToday()}
   document.title=(S.rates.company||'Tree Crew Desk');
 }
 function rerenderSafe(){ // live data arrived: don't clobber an open editor or a focused search box
@@ -319,6 +363,7 @@ function rerenderSafe(){ // live data arrived: don't clobber an open editor or a
   if(r==='quote'||r.startsWith('job-')){if(!S.dirty&&S.draft&&r.startsWith('job-')){S.draft=null}if(!S.dirty)render();return}
   if(r==='jobs'&&document.activeElement&&document.activeElement.id==='q')return;
   if(r==='rates'&&document.activeElement&&document.activeElement.closest('#rf'))return;
+  if(r==='inbox'&&document.activeElement&&document.activeElement.tagName==='TEXTAREA'){setBadge();return}
   render();
 }
 window.addEventListener('hashchange',()=>{if(S.dirty&&!confirmLeave())return;render();scrollTo(0,0)});
@@ -326,11 +371,12 @@ let leaveOk=false;function confirmLeave(){if(leaveOk){leaveOk=false;return true}
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 async function copy(text,title){try{await navigator.clipboard.writeText(text);toast('Copied. Paste it into a text or email.')}catch(e){$('#dlgT').textContent=title;$('#dlgX').value=text;$('#dlg').showModal();$('#dlgX').select()}}
+const sig=()=>S.rates.emSign?'\n\n'+S.rates.emSign:'\n\n'+(S.rates.company||DEF.company);
 function msg(j,kind){
   const p=price(j,S.rates),co=S.rates.company||DEF.company,first=(j.cust||'').split(' ')[0]||'there';
   const lines=p.L.map(([l,a])=>`- ${l}: ${$$(a)}`).join('\n')+(p.tax?`\n- Tax: ${$$(p.tax)}`:'');
-  if(kind==='inv')return`INVOICE · ${co}\nCustomer: ${j.cust||''}\nJob address: ${j.addr||''}\nWork date: ${j.date?fmtDay(j.date):'—'}\n\n${lines}\n\nAMOUNT DUE: ${$$(p.total)}\nThank you for your business.`;
-  return`Hi ${first}, here is your estimate from ${co} for ${j.addr||'your property'}:\n\n${lines}\n\nTotal: ${$$(p.total)}\nIncludes ${j.haul?'cleanup and haul-away':'cutting only; wood left on site'}. Reply to pick a date. Thanks!`;
+  if(kind==='inv')return`INVOICE · ${co}\nCustomer: ${j.cust||''}\nJob address: ${j.addr||''}\nWork date: ${j.date?fmtDay(j.date):'—'}\n\n${lines}\n\nAMOUNT DUE: ${$$(p.total)}\nThank you for your business.`+sig();
+  return`Hi ${first}, here is your estimate from ${co} for ${j.addr||'your property'}:\n\n${lines}\n\nTotal: ${$$(p.total)}\nIncludes ${j.haul?'cleanup and haul-away':'cutting only; wood left on site'}. Reply to pick a date. Thanks!`+sig();
 }
 
 /* ---------- events ---------- */
@@ -352,6 +398,17 @@ document.addEventListener('click',async e=>{
   else if(a==='resetrates'){await putRates({...DEF});render();toast('Default rates restored.')}
   else if(a==='clearsamples'){for(const j of S.jobs.filter(x=>x.sample))await delJob(j.id);render();toast('Example jobs removed.')}
   else if(a==='addsamples'){for(const j of samples())await putJob(j);render();toast('Example jobs added.')}
+  else if(a==='mail'){const j=S.draft,k=b.dataset.k;
+    if(!j.email){toast('Add the customer\'s email address first.');$('#f-email').focus();return}
+    if(S.dirty){toast('Save the job first.');return}
+    const o={id:uid(),to:j.email,jobId:j.id,kind:k,subject:(k==='inv'?'Invoice':'Your tree work estimate')+' from '+(S.rates.company||DEF.company),body:msg(j,k),state:'queued',created:Date.now()};
+    if(await putDoc('outbox',o))toast(S.agent?'Queued. It goes out on the next email check.':'Queued. It goes out once email is connected.')}
+  else if(a==='approve'){const m=S.inbox.find(x=>x.id===b.dataset.id);if(!m)return;const t=$('#rp-'+CSS.escape(m.id));
+    if(await putDoc('inbox',{...m,state:'approved',reply:{...m.reply,body:t?t.value:m.reply.body},decided:Date.now()})){toast('Approved. It goes out on the next email check.');render()}}
+  else if(a==='dismiss'){const m=S.inbox.find(x=>x.id===b.dataset.id);if(m&&await putDoc('inbox',{...m,state:'dismissed',decided:Date.now()}))render()}
+  else if(a==='mkjob'){const m=S.inbox.find(x=>x.id===b.dataset.id);if(!m)return;const L=m.lead||{};
+    const j={id:uid(),created:Date.now(),status:'lead',acc:'easy',haul:true,safe:{},trees:[],cust:L.cust||m.name||'',phone:L.phone||'',email:L.email||m.from||'',addr:L.addr||'',notes:[L.trees,L.notes,'From email: '+(m.subject||'')].filter(Boolean).join('\n'),fromMail:m.id};
+    if(await putJob(j)&&await putDoc('inbox',{...m,jobId:j.id})){toast('Job created as a lead. Add the trees to price it.');location.hash='job-'+j.id}}
   else if(a==='copyjson')copy(JSON.stringify({rates:S.rates,jobs:S.jobs},null,1),'All data');
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}});
@@ -368,7 +425,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();if(e.target.id!=='rf')return;
-  const r={...S.rates};e.target.querySelectorAll('[data-r]').forEach(i=>{r[i.dataset.r]=i.type==='number'?num(i.value):i.value.trim()});
+  const r={...S.rates};e.target.querySelectorAll('[data-r]').forEach(i=>{r[i.dataset.r]=i.type==='checkbox'?i.checked:i.type==='number'?num(i.value):i.value.trim()});
   await putRates(r);render();toast('Rates saved. Open quotes now use them.');
 });
 $('#dlgC').onclick=()=>$('#dlg').close();
@@ -385,6 +442,9 @@ render();
     if(!snap.metadata.fromCache)clearTimeout(timer);
     S.jobs=snap.docs.map(d=>({...d.data(),id:d.id}));setSync();rerenderSafe();
   },err=>{clearTimeout(timer);$('#sync').textContent='Live updates stopped. Reopen the page to reconnect.'});
+  db.collection('inbox').onSnapshot(s=>{S.inbox=s.docs.map(d=>({...d.data(),id:d.id}));rerenderSafe()},()=>{});
+  db.collection('outbox').onSnapshot(s=>{S.outbox=s.docs.map(d=>({...d.data(),id:d.id}));rerenderSafe()},()=>{});
+  db.doc('settings/agent').onSnapshot(d=>{S.agent=d.exists?d.data():null;rerenderSafe()},()=>{});
   db.doc('settings/main').onSnapshot(d=>{if(d.exists){S.rates={...DEF,...d.data()};rerenderSafe()}},()=>{});
 })();
 }

@@ -7,7 +7,7 @@
 
   function aiInit() {
     if (!window.claude || !window.claude.use) { AI.ready = true; AI.off = "nowhere"; return; }
-    window.claude.use("sample").then(function (s) { AI.sample = s; AI.ready = true; if (!s) AI.off = "nowhere"; if (tab === "teacher" && !session) render(); teacherChrome(); });
+    window.claude.use("sample").then(function (s) { AI.sample = s; AI.ready = true; if (!s) AI.off = "nowhere"; if ((tab === "teacher" || (tab === "study" && sub && sub.sec != null)) && !session && !T.sheet) render(); teacherChrome(); });
     window.claude.use("tts").then(function (t) { AI.tts = t; if (t && t.onState) t.onState(function (st) { if (st.state === "idle") { T.speaking = -1; paintSpeak(); } }); });
   }
 
@@ -227,6 +227,7 @@
   function paintSpeak() {
     document.querySelectorAll("[data-act=tSpeak]").forEach(function (b) { b.textContent = +b.getAttribute("data-arg") === T.speaking ? "■ Stop" : "🔊 Listen"; });
     document.querySelectorAll("[data-act=tLessonSpeak]").forEach(function (b) { b.textContent = T.speaking === "lesson" ? "■ Stop reading" : "🔊 Read it to me"; });
+    document.querySelectorAll("[data-act=tbListen]").forEach(function (b) { b.textContent = T.speaking === "tb" ? "■ Stop" : "🔊 Listen"; });
   }
   function speakText(s, i) {
     if (!AI.tts) return;

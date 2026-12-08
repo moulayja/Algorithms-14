@@ -26,6 +26,16 @@ Every lesson page has **Watch this lesson** (`src/watch.js`, route `#watch/<chap
 
 Lesson diagrams live in `src/pics/` (drawn with the small 3D kit in `src/pics/_kit.js`). Each lesson section has a labeled diagram, registered as `PIC(chapter, lessonIndex, sectionTitle, draw)`. While a slide plays, only the labels whose words appear in that slide stay on screen, and the view zooms onto them, so each slide gets its own shot. A slide that needs a different drawing has its own, registered as `PIC(chapter, lessonIndex, "Section title|n", draw)` (n = the fact number in that section; see `*-slides.js`). "Remember" slides use the lesson diagram that matches them best. Sections without a diagram yet fall back to a simple icon. Every chapter has them except Professional Responsibilities (law), which has no diagrams.
 
+## Teach it back
+
+On every lesson page, **Teach it back** asks you to explain the lesson in your own words, from memory. Type it, tap **Talk** (where the browser allows the microphone), or use your phone keyboard's microphone. The teacher compares what you said with that lesson's notes only, then shows:
+
+- a score: how many of the lesson's key points you said
+- what you got right, what you missed and anything you got wrong
+- a short model explanation to read before you try again
+
+Your best score for each lesson is kept in this browser and shown on the lesson page. Like the teacher, this needs the page to be open inside Claude.
+
 ## Focus mode
 
 If `src/private/scores.js` exists (it is git-ignored, so personal score data never reaches the public repo), the build includes it as `window.NHIE_SCORES`: one entry per exam attempt with the 19 exam-area percentages from the score report. The app then ranks chapters (top priority: an area under 60% on the last exam or on the weighted average; next: under 70%), puts top-priority lessons first in Today's class, weights the smart session toward weak chapters, adds a Focus session (about 70% top priority, 30% next), marks Focus chapters on the Study page, and shows the score history on the Progress page. Focus can be turned off from Today.

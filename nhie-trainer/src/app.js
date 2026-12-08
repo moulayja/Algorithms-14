@@ -404,6 +404,7 @@
       (AI.sample || AI.tts ? '<div class="card stack"><b>Did not get it?</b><div class="chips">' +
         (AI.sample ? '<button class="chip" data-act="tLesson" data-arg="' + t.id + "|" + L.i + '|simple">Explain it simpler</button><button class="chip" data-act="tLesson" data-arg="' + t.id + "|" + L.i + '|draw">Draw me a picture</button><button class="chip" data-act="tLesson" data-arg="' + t.id + "|" + L.i + '|ask">Ask the teacher</button>' : "") +
         (AI.tts ? '<button class="chip" data-act="tLessonSpeak">' + (T.speaking === "lesson" ? "■ Stop reading" : "🔊 Read it to me") + "</button>" : "") + "</div></div>" : "") +
+      (AI.sample && AI.off !== "denied" ? (function () { var b = tbBest(L); return '<button class="card row wcta tbcta" data-act="tbOpen" data-arg="' + t.id + "|" + L.i + '"><span class="wcta-play" aria-hidden="true">🗣</span><span class="grow"><b>Teach it back</b><br><span class="small muted">Explain this lesson in your own words. The teacher checks it against the book and tells you what you missed.' + (b ? ' <span class="num">Best: ' + b.g + " of " + b.n + ".</span>" : "") + "</span></span></button>"; })() : "") +
       '<div class="card stack"><b>Next: prove you remember it</b><span class="small muted num">' + L.cards.length + " recall cards, then " + L.qs.length + " check questions. Score 80% to pass the lesson.</span>" +
       '<button class="primary" data-act="lessonGo">I have read it. Test me</button></div></div>';
   }

@@ -29,7 +29,7 @@ ${questions}
 ${lessons}
 ${extra}
 ${pics}
-${read("src/app.js").replace("  // ---------- actions ----------", read("src/teacher.js") + "\n" + read("src/watch.js") + "\n  // ---------- actions ----------")}</script>
+${read("src/app.js").replace("  // ---------- actions ----------", read("src/teacher.js") + "\n" + read("src/teachback.js") + "\n" + read("src/watch.js") + "\n  // ---------- actions ----------")}</script>
 `;
 fs.mkdirSync(path.join(root, "dist"), { recursive: true });
 fs.writeFileSync(path.join(root, "dist/nhie-trainer.html"), html);

@@ -55,6 +55,28 @@
       s += K.poly([[w + o, d / 2, rz], [w + o, d + o, ez], [w + o, d + o, ez - 0.25], [w + o, d / 2, rz - 0.25]], shade(roof, 0.6));
       return s;
     },
+    // ---- flat (2D) helpers for section drawings: plain SVG coordinates in the 480x300 box
+    C: { wood: "#D9B47A", wood2: "#C99A5B", treated: "#9DB07A", conc: "#BFC2C5", block: "#A9ADB2", soil: "#C9A97A", gravel: "#9C9384", dry: "#EEEDE8", steel: "#7D8A96", osb: "#C9A15E", roof: "#5A5F6A", foam: "#F2DC6B", wall: "#F3E7D3", air: "#FBF8F2", red: "#B1342A", blue: "#1B6FB5", grass: "#7FB069" },
+    R: function (x, y, w, h, f, ex) { return '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" fill="' + f + '" stroke="#10241F" stroke-width="1.2"' + (ex || "") + "/>"; },
+    // a member (board, beam) between two points, w thick
+    bm: function (p, q, w, f) { var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.sqrt(dx * dx + dy * dy), nx = -dy / L * w / 2, ny = dx / L * w / 2; return K.poly([[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]], f || K.C.wood); },
+    circ: function (x, y, r, f, ex) { return '<circle cx="' + n(x) + '" cy="' + n(y) + '" r="' + n(r) + '" fill="' + f + '" stroke="#10241F" stroke-width="1.2"' + (ex || "") + "/>"; },
+    path: function (d, f, st, w, ex) { return '<path d="' + d + '" fill="' + (f || "none") + '" stroke="' + (st || "#10241F") + '" stroke-width="' + (w || 1.2) + '" stroke-linejoin="round" stroke-linecap="round"' + (ex || "") + "/>"; },
+    // dimension line with end ticks and a value
+    dim: function (p, q, t, tx, ty, anchor) {
+      var a = Math.atan2(q[1] - p[1], q[0] - p[0]) + Math.PI / 2, c = Math.cos(a) * 4, d = Math.sin(a) * 4;
+      return K.line(p, q, "#B7812B", 1.4, "4 3") + K.line([p[0] - c, p[1] - d], [p[0] + c, p[1] + d], "#B7812B", 1.6) + K.line([q[0] - c, q[1] - d], [q[0] + c, q[1] + d], "#B7812B", 1.6) +
+        (t ? '<text x="' + n((p[0] + q[0]) / 2 + (tx || 0)) + '" y="' + n((p[1] + q[1]) / 2 + (ty || 0)) + '" font-size="11" font-family="Inter,system-ui,sans-serif" font-weight="700" fill="#8E5C00" text-anchor="' + (anchor || "middle") + '" paint-order="stroke" stroke="#fff" stroke-width="3">' + t + "</text>" : "");
+    },
+    // soil block with a few specks
+    soil: function (x, y, w, h, f) {
+      var o = K.R(x, y, w, h, f || K.C.soil, ' stroke-width="0"'), seed = Math.round(x * 7 + y * 13 + w);
+      for (var i = 0; i < w * h / 700; i++) { seed = (seed * 9301 + 49297) % 233280; var px = x + 3 + (seed / 233280) * (w - 6); seed = (seed * 9301 + 49297) % 233280; var py = y + 3 + (seed / 233280) * (h - 6); o += '<circle cx="' + n(px) + '" cy="' + n(py) + '" r="1.1" fill="#8E7350"/>'; }
+      return o;
+    },
+    gravel: function (x, y, w, h) { var o = K.R(x, y, w, h, K.C.gravel, ' stroke-width="0"'); for (var i = x + 4; i < x + w - 2; i += 7) for (var j = y + 4; j < y + h - 2; j += 6) o += '<circle cx="' + n(i + ((j / 6) % 2) * 3) + '" cy="' + n(j) + '" r="2" fill="#C3BBAE" stroke="#6F675C" stroke-width=".6"/>'; return o; },
+    // a white card with a title, for pictures made of several small panels
+    card: function (x, y, w, h, title) { return '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" rx="8" fill="#FFFFFF" fill-opacity=".55" stroke="#9FB3BF" stroke-width="1"/>' + (title ? K.txt(x + w / 2, y + 15, title, 11, "#10241F", "middle", 700) : ""); },
     svg: function (body, cap) {
       return '<svg viewBox="0 0 480 300" class="pk" role="img" aria-label="' + (cap || "Diagram") + '"><defs><linearGradient id="pksky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4F1F8"/><stop offset="1" stop-color="#F7FBFD"/></linearGradient></defs><rect width="480" height="300" fill="url(#pksky)"/>' + body + "</svg>";
     }

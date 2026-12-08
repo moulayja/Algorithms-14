@@ -93,14 +93,16 @@
   }
   // Turn a lesson into slides.
   function wSlides(t, L) {
-    var out = [{ k: "intro", head: L.t, body: L.goal, say: "Lesson " + (L.i + 1) + ". " + L.t + ". " + L.goal, pic: WFALL[t.id], zone: "all" }], sec = "";
+    var fi = 0, out = [{ k: "intro", head: L.t, body: L.goal, say: "Lesson " + (L.i + 1) + ". " + L.t + ". " + L.goal, pic: WFALL[t.id], zone: "all" }], sec = "";
     L.teach.forEach(function (x) {
       var k = x.slice(0, 2), body = x.slice(2);
-      if (k === "# ") { sec = body; out.push({ k: "sec", head: body, body: "", say: body + ".", pic: wIcon(body, t.id), key: t.id + "|" + L.i + "|" + body }); return; }
+      if (k === "# ") { sec = body; fi = 0; out.push({ k: "sec", head: body, body: "", say: body + ".", pic: wIcon(body, t.id), key: t.id + "|" + L.i + "|" + body }); return; }
       var m = /^([^:]{2,60}):\s*(.+)$/.exec(body), head = m ? m[1] : "", rest = m ? m[2] : body;
-      if (k === "! ") out.push({ k: "rem", head: "Remember", body: body, say: "Remember. " + body, pic: wIcon(body, t.id) });
-      else out.push({ k: "fact", sec: sec, head: head, body: rest, say: body, pic: wIcon(body, t.id), key: t.id + "|" + L.i + "|" + sec });
+      if (k === "! ") out.push({ k: "rem", head: "Remember", body: body, say: "Remember. " + body, pic: wIcon(body, t.id), keys: [t.id + "|" + L.i + "|!"] });
+      else { var base = t.id + "|" + L.i + "|" + sec; out.push({ k: "fact", sec: sec, head: head, body: rest, say: body, pic: wIcon(body, t.id), keys: [base + "|" + fi, base] }); fi++; }
     });
+    var secKeys = out.filter(function (s) { return s.k === "sec"; }).map(function (s) { return s.key; });
+    out.forEach(function (s) { if (s.k === "rem") s.keys = s.keys.concat(secKeys); });
     out.push({ k: "end", head: "That is the lesson", body: "Watch it again, or test yourself on it now.", say: "That is the lesson. Now test yourself on it.", pic: "clipboard", zone: "all" });
     out.forEach(function (s) { if (!s.zone) s.zone = WZONE[s.pic] || "all"; });
     return out;
@@ -147,7 +149,10 @@
   function wPaint() {
     var ov = document.getElementById("wov"); if (!W || !ov) return;
     var sl = W.s[W.i], t = W.t, n = W.s.length;
-    var draw = sl.key && window.NHIE_PICS && NHIE_PICS[sl.key], pic = draw ? draw(window.PK) : '<svg viewBox="0 0 100 62" class="wpic" aria-hidden="true">' + WI[sl.pic] + "</svg>";
+    var keys = sl.keys || (sl.key ? [sl.key] : []), draw = null;
+    if (sl.k === "rem") draw = wBest(keys, sl.body);
+    for (var q = 0; q < keys.length && !draw; q++) draw = window.NHIE_PICS && NHIE_PICS[keys[q]];
+    var pic = draw ? draw(window.PK) : '<svg viewBox="0 0 100 62" class="wpic" aria-hidden="true">' + WI[sl.pic] + "</svg>";
     var text = sl.k === "intro" ? '<span class="eyebrow">' + esc(t.title) + " · lesson " + (W.L.i + 1) + '</span><h2 class="whead">' + esc(sl.head) + '</h2><p class="wbody">' + esc(sl.body) + "</p>"
       : sl.k === "sec" ? '<span class="eyebrow">Part of this lesson</span><h2 class="whead big">' + esc(sl.head) + "</h2>"
       : sl.k === "rem" ? '<span class="wrem">Remember</span><p class="wbody strong">' + esc(sl.body) + "</p>"
@@ -162,6 +167,19 @@
       (!W.voice || !AI.tts ? '<button class="quiet num" data-act="wSpeed">' + W.speed + "×</button>" : "") + "</div>";
     wLight(sl);
   }
+  // For a "Remember" slide: the lesson picture whose labels match the sentence best.
+  function wBest(keys, body) {
+    if (!window.NHIE_PICS) return null;
+    if (NHIE_PICS[keys[0]]) return NHIE_PICS[keys[0]];
+    var text = body.toLowerCase(), best = null, bn = 0;
+    keys.slice(1).forEach(function (k) {
+      var f = NHIE_PICS[k]; if (!f) return;
+      var n = 0, re = /data-m="([^"]*)"/g, m, svg = f(window.PK);
+      while ((m = re.exec(svg))) if (m[1].toLowerCase().split("|").some(function (w) { return w && text.indexOf(w) >= 0; })) n++;
+      if (n > bn) { bn = n; best = f; }
+    });
+    return best;
+  }
   // Light up the labels of the part this slide is about; dim the others.
   function wLight(sl) {
     var svg = document.querySelector("#wov svg.pk"); if (!svg) return;
@@ -171,6 +189,28 @@
       g.classList.toggle("on", hit); if (hit) any = true;
     });
     svg.classList.toggle("focus", any);
+    wZoom(svg, any ? svg.querySelectorAll(".lb.on") : []);
+  }
+  // Move the camera onto the part being read: zoom to the lit labels and what they point at.
+  function wZoom(svg, lit) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (var i = 0; i < lit.length; i++) { try { var b = lit[i].getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); } catch (e) {} }
+    var to = [0, 0, 480, 300];
+    if (lit.length && x1 > x0) {
+      var w = Math.max(250, x1 - x0 + 50), h = Math.max(156, y1 - y0 + 40);
+      if (w / h > 1.6) h = w / 1.6; else w = h * 1.6;
+      if (w < 470) { var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; to = [Math.max(0, Math.min(480 - w, cx - w / 2)), Math.max(0, Math.min(300 - h, cy - h / 2)), w, h]; }
+    }
+    var from = [0, 0, 480, 300], t0 = 0;
+    svg.setAttribute("viewBox", from.join(" "));
+    if (to[2] >= 480) return;
+    function step(ts) {
+      if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 900), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (!svg.isConnected) return;
+      svg.setAttribute("viewBox", from.map(function (v, j) { return (v + (to[j] - v) * e).toFixed(1); }).join(" "));
+      if (k < 1) requestAnimationFrame(step);
+    }
+    setTimeout(function () { requestAnimationFrame(step); }, 350);
   }
   document.addEventListener("keydown", function (e) {
     if (!W) return;

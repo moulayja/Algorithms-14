@@ -80,13 +80,15 @@
   // q: question id -> [box, due day, times right, times wrong]; c: card id -> [box, due day]
   var S = { meta: { exam: "", streak: [0, 0], read: {}, exams: [], done: {} }, q: {}, c: {}, u: {} };
   var PARTS = { meta: "meta", questions: "q", cards: "c" };
+  // The exam date from the private file replaces an earlier saved date (the exam was moved).
+  function examDefault() { var d = window.NHIE_EXAM_DATE; if (d && (!S.meta.exam || S.meta.exam < d)) { S.meta.exam = d; return true; } return false; }
   // Saved progress keeps only the fields the app uses.
   function tidyMeta() { var keep = { done: 1, exam: 1, exams: 1, focus: 1, full: 1, read: 1, streak: 1 }, gone = false; for (var k in S.meta) if (!keep[k]) { delete S.meta[k]; gone = true; } return gone; }
   var LS = "nhie-trainer-v1";
   try { var raw = JSON.parse(localStorage.getItem(LS) || "null"); if (raw && raw.meta) S = raw; } catch (e) {}
   S.u = S.u || {}; S.meta.read = S.meta.read || {}; S.meta.exams = S.meta.exams || []; S.meta.done = S.meta.done || {};
   tidyMeta();
-  if (!S.meta.exam && window.NHIE_EXAM_DATE) S.meta.exam = window.NHIE_EXAM_DATE;   // exam date from the private file, until the student sets one
+  examDefault();   // exam date from the private file, until the student sets one
 
   var col = null, syncState = "checking", dirtySet = {}, flushing = false, flushTimer = 0;
   function dirty(part) {
@@ -126,7 +128,7 @@
             else if (mine && (!d || d.u < mine)) dirtySet[n] = 1;
           });
           S.meta.read = S.meta.read || {}; S.meta.exams = S.meta.exams || []; S.meta.done = S.meta.done || {}; S.meta.streak = S.meta.streak || [0, 0];
-          if (tidyMeta()) dirty("meta");
+          if (tidyMeta() | examDefault()) dirty("meta");
           setSync("account");
           if (changed) { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} if (!session) render(); }
           flush();
@@ -397,6 +399,7 @@
       '<header class="hero stack" style="gap:14px">' + ring(Math.round((L.i + 1) / t.ls.length * 100), true) + '<span class="eyebrow num" style="position:relative">' + VOLS[t.vol].split(" · ")[0] + " · lesson " + (L.i + 1) + " of " + t.ls.length + "</span><h1>" + esc(L.t) + "</h1>" +
       '<div class="row" style="position:relative"><span class="pill num">Book pages ' + L.p + '</span><span class="pill">' + t.title + "</span></div></header>" +
       '<p class="muted"><b style="color:var(--ink)">Goal:</b> ' + esc(L.goal) + ' Read the book pages before or after; this lesson is the same material in plain words.</p>' +
+      '<button class="card row wcta" data-act="wOpen" data-arg="' + t.id + "|" + L.i + '"><span class="wcta-play" aria-hidden="true">▶</span><span class="grow"><b>Watch this lesson</b><br><span class="small muted num">' + (L.teach.length + 2) + " slides with pictures" + (AI.tts ? ", read aloud" : "") + ", about " + Math.max(1, Math.round(L.teach.join(" ").split(/\s+/).length / 150)) + ' min</span></span></button>' +
       '<article class="card lesson">' + html + "</article>" +
       (AI.sample || AI.tts ? '<div class="card stack"><b>Did not get it?</b><div class="chips">' +
         (AI.sample ? '<button class="chip" data-act="tLesson" data-arg="' + t.id + "|" + L.i + '|simple">Explain it simpler</button><button class="chip" data-act="tLesson" data-arg="' + t.id + "|" + L.i + '|draw">Draw me a picture</button><button class="chip" data-act="tLesson" data-arg="' + t.id + "|" + L.i + '|ask">Ask the teacher</button>' : "") +
@@ -617,6 +620,7 @@
     resetYes: function () { S.meta = { exam: S.meta.exam, streak: [0, 0], read: {}, exams: [], done: {}, full: {} }; S.q = {}; S.c = {}; confirmKey = ""; dirty("meta"); dirty("questions"); dirty("cards"); render(); }
   };
   for (var k in TACT) ACT[k] = TACT[k];
+  for (var wk in WACT) ACT[wk] = WACT[wk];
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-act]"); if (!el || el.disabled) return;
     var f = ACT[el.getAttribute("data-act")]; if (f) f(el.getAttribute("data-arg") || "");

@@ -20,6 +20,10 @@ node tools/build.js
 
 A Teacher tab is a chat tutor. It asks Claude through the artifact's `sample` capability, so it only works when the page is opened in Claude by a signed-in user. Each question is sent with the matching lesson notes from `src/lessons`. Answers come back in plain words and can include a labeled SVG diagram, which is cleaned before it is shown. Lessons also have "Explain it simpler", "Draw me a picture" and "Read it to me" (text to speech) buttons, and a missed quiz question has an "Ask the teacher why" button. The code is in `src/teacher.js`; the build script inserts it into `app.js`.
 
+## Watch this lesson
+
+Every lesson page has **Watch this lesson** (`src/watch.js`, route `#watch/<chapter>/<lesson>`). It plays the lesson like a short video: one slide per lesson line, with a picture of the part, the fact in large type and a small house map lighting up where that part is. With the voice available, each slide is read aloud and the next one starts when the voice finishes; otherwise slides move on after the time it takes to read them (speed 0.75× to 1.5×). Controls: play/pause (Space), previous/next (← →), voice on/off, close (Esc). The last slide leads straight to the lesson test.
+
 ## Focus mode
 
 If `src/private/scores.js` exists (it is git-ignored, so personal score data never reaches the public repo), the build includes it as `window.NHIE_SCORES`: one entry per exam attempt with the 19 exam-area percentages from the score report. The app then ranks chapters (top priority: an area under 60% on the last exam or on the weighted average; next: under 70%), puts top-priority lessons first in Today's class, weights the smart session toward weak chapters, adds a Focus session (about 70% top priority, 30% next), marks Focus chapters on the Study page, and shows the score history on the Progress page. Focus can be turned off from Today.

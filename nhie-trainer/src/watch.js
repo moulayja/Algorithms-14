@@ -96,10 +96,10 @@
     var out = [{ k: "intro", head: L.t, body: L.goal, say: "Lesson " + (L.i + 1) + ". " + L.t + ". " + L.goal, pic: WFALL[t.id], zone: "all" }], sec = "";
     L.teach.forEach(function (x) {
       var k = x.slice(0, 2), body = x.slice(2);
-      if (k === "# ") { sec = body; out.push({ k: "sec", head: body, body: "", say: body + ".", pic: wIcon(body, t.id) }); return; }
+      if (k === "# ") { sec = body; out.push({ k: "sec", head: body, body: "", say: body + ".", pic: wIcon(body, t.id), key: t.id + "|" + L.i + "|" + body }); return; }
       var m = /^([^:]{2,60}):\s*(.+)$/.exec(body), head = m ? m[1] : "", rest = m ? m[2] : body;
       if (k === "! ") out.push({ k: "rem", head: "Remember", body: body, say: "Remember. " + body, pic: wIcon(body, t.id) });
-      else out.push({ k: "fact", sec: sec, head: head, body: rest, say: body, pic: wIcon(body, t.id) });
+      else out.push({ k: "fact", sec: sec, head: head, body: rest, say: body, pic: wIcon(body, t.id), key: t.id + "|" + L.i + "|" + sec });
     });
     out.push({ k: "end", head: "That is the lesson", body: "Watch it again, or test yourself on it now.", say: "That is the lesson. Now test yourself on it.", pic: "clipboard", zone: "all" });
     out.forEach(function (s) { if (!s.zone) s.zone = WZONE[s.pic] || "all"; });
@@ -147,19 +147,30 @@
   function wPaint() {
     var ov = document.getElementById("wov"); if (!W || !ov) return;
     var sl = W.s[W.i], t = W.t, n = W.s.length;
-    var pic = '<svg viewBox="0 0 100 62" class="wpic" aria-hidden="true">' + WI[sl.pic] + "</svg>";
+    var draw = sl.key && window.NHIE_PICS && NHIE_PICS[sl.key], pic = draw ? draw(window.PK) : '<svg viewBox="0 0 100 62" class="wpic" aria-hidden="true">' + WI[sl.pic] + "</svg>";
     var text = sl.k === "intro" ? '<span class="eyebrow">' + esc(t.title) + " · lesson " + (W.L.i + 1) + '</span><h2 class="whead">' + esc(sl.head) + '</h2><p class="wbody">' + esc(sl.body) + "</p>"
       : sl.k === "sec" ? '<span class="eyebrow">Part of this lesson</span><h2 class="whead big">' + esc(sl.head) + "</h2>"
       : sl.k === "rem" ? '<span class="wrem">Remember</span><p class="wbody strong">' + esc(sl.body) + "</p>"
       : sl.k === "end" ? '<h2 class="whead">' + esc(sl.head) + '</h2><p class="wbody">' + esc(sl.body) + '</p><div class="row"><button class="primary" data-act="wTest">Test me now</button><button data-act="wAgain">Watch again</button></div>'
       : (sl.sec ? '<span class="eyebrow">' + esc(sl.sec) + "</span>" : "") + (sl.head ? '<h2 class="whead">' + esc(sl.head) + "</h2>" : "") + '<p class="wbody">' + esc(sl.body) + "</p>";
     ov.innerHTML = '<div class="wtop"><button class="wx" data-act="wClose" aria-label="Close the video">✕</button><div class="grow"><b>' + esc(W.L.t) + '</b><span class="num">' + esc(t.title) + " · slide " + (W.i + 1) + " of " + n + "</span></div></div>" +
-      '<div class="wstage" style="--c:' + t.color + '"><div class="wvis" data-k="' + sl.k + '">' + pic + '<div class="wwhere">' + wHouse(sl.zone) + "<span>Where it is</span></div></div>" +
+      '<div class="wstage' + (draw ? " diag" : "") + '" style="--c:' + t.color + '"><div class="wvis" data-k="' + sl.k + '">' + pic + (draw ? "" : '<div class="wwhere">' + wHouse(sl.zone) + "<span>Where it is</span></div>") + "</div>" +
       '<div class="wtext" aria-live="polite">' + text + "</div></div>" +
       '<div class="wbar" aria-hidden="true"><i></i></div><div class="wdots" aria-hidden="true">' + W.s.map(function (_, k) { return '<span class="' + (k < W.i ? "done" : k === W.i ? "now" : "") + '"></span>'; }).join("") + "</div>" +
       '<div class="wctl"><button data-act="wPrev" aria-label="Previous slide"' + (W.i ? "" : " disabled") + '>⏮</button><button class="primary wplay" data-act="wPlay" aria-label="' + (W.playing ? "Pause" : "Play") + '">' + (W.playing ? "❚❚ Pause" : "▶ Play") + '</button><button data-act="wNext" aria-label="Next slide"' + (W.i < n - 1 ? "" : " disabled") + ">⏭</button>" +
       (AI.tts ? '<button class="quiet" data-act="wVoice">' + (W.voice ? "🔊 Voice on" : "🔇 Voice off") + "</button>" : "") +
       (!W.voice || !AI.tts ? '<button class="quiet num" data-act="wSpeed">' + W.speed + "×</button>" : "") + "</div>";
+    wLight(sl);
+  }
+  // Light up the labels of the part this slide is about; dim the others.
+  function wLight(sl) {
+    var svg = document.querySelector("#wov svg.pk"); if (!svg) return;
+    var text = (sl.head + " " + sl.body).toLowerCase(), any = false;
+    svg.querySelectorAll(".lb").forEach(function (g) {
+      var hit = sl.k !== "sec" && (g.getAttribute("data-m") || "").toLowerCase().split("|").some(function (w) { return w && text.indexOf(w) >= 0; });
+      g.classList.toggle("on", hit); if (hit) any = true;
+    });
+    svg.classList.toggle("focus", any);
   }
   document.addEventListener("keydown", function (e) {
     if (!W) return;

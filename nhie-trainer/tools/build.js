@@ -12,6 +12,8 @@ const privFile = path.join(root, "src/private/scores.js");
 const scores = fs.existsSync(privFile) ? fs.readFileSync(privFile, "utf8") : "";
 const xdir = path.join(root, "src/extra");
 const extra = fs.existsSync(xdir) ? fs.readdirSync(xdir).filter((f) => f.endsWith(".js")).sort().map((f) => read("src/extra/" + f)).join("\n") : "";
+const pdir = path.join(root, "src/pics");
+const pics = fs.existsSync(pdir) ? fs.readdirSync(pdir).filter((f) => f.endsWith(".js")).sort().map((f) => read("src/pics/" + f)).join("\n") : "";
 const html = `<meta charset="utf-8">
 <title>NHIE School</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -26,6 +28,7 @@ ${read("src/core.js")}
 ${questions}
 ${lessons}
 ${extra}
+${pics}
 ${read("src/app.js").replace("  // ---------- actions ----------", read("src/teacher.js") + "\n" + read("src/watch.js") + "\n  // ---------- actions ----------")}</script>
 `;
 fs.mkdirSync(path.join(root, "dist"), { recursive: true });

@@ -1,0 +1,63 @@
+// Drawing kit for the lesson pictures: small 3D (isometric) building blocks and labels.
+// Each picture is registered with PIC("chapter", lessonIndex, "Section title", function (K) { return K.svg(...); }).
+// Labels carry the words they belong to (m), so the slide that talks about a part lights up its label.
+(function () {
+  var PICS = window.NHIE_PICS = window.NHIE_PICS || {};
+  window.PIC = function (topic, li, sec, fn) { PICS[topic + "|" + li + "|" + sec] = fn; };
+  var V = { ox: 240, oy: 70, s: 16 };
+  function hex(c) { c = c.replace("#", ""); return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]; }
+  function shade(c, f) { var h = hex(c); return "rgb(" + h.map(function (v) { return Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1)); }).join(",") + ")"; }
+  function n(v) { return Math.round(v * 10) / 10; }
+  var K = {
+    shade: shade,
+    view: function (ox, oy, s) { V = { ox: ox, oy: oy, s: s }; return ""; },
+    P: function (x, y, z) { return [V.ox + (x - y) * 0.866 * V.s, V.oy + (x + y) * 0.5 * V.s - (z || 0) * V.s]; },
+    pts: function (a) { return a.map(function (p) { var q = p.length === 3 ? K.P(p[0], p[1], p[2]) : p; return n(q[0]) + "," + n(q[1]); }).join(" "); },
+    poly: function (a, fill, extra) { return '<polygon points="' + K.pts(a) + '" fill="' + fill + '" stroke="#10241F" stroke-width="1.2" stroke-linejoin="round"' + (extra || "") + "/>"; },
+    line: function (a, b, col, w, dash) { var p = a.length === 3 ? K.P(a[0], a[1], a[2]) : a, q = b.length === 3 ? K.P(b[0], b[1], b[2]) : b; return '<line x1="' + n(p[0]) + '" y1="' + n(p[1]) + '" x2="' + n(q[0]) + '" y2="' + n(q[1]) + '" stroke="' + (col || "#10241F") + '" stroke-width="' + (w || 1.2) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + ' stroke-linecap="round"/>'; },
+    // a box with its three visible faces (top, +x side, +y side)
+    box: function (x, y, z, w, d, h, c) {
+      return K.poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], shade(c, 0.78)) +
+        K.poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], shade(c, 0.9)) +
+        K.poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], shade(c, 1.12));
+    },
+    // lines across a 3D quad a-b-c-d, parallel to a-b, n of them (shingle courses, boards)
+    rows: function (a, b, c, d, count, col, w) {
+      var o = "";
+      for (var i = 1; i < count; i++) { var t = i / count; o += K.line(K.lerp(a, d, t), K.lerp(b, c, t), col || "#2B2E35", w || 1); }
+      return o;
+    },
+    lerp: function (a, b, t) { return a.map(function (v, i) { return v + (b[i] - v) * t; }); },
+    txt: function (x, y, s, size, col, anchor, weight) { return '<text x="' + n(x) + '" y="' + n(y) + '" font-size="' + (size || 11) + '" font-family="Inter,system-ui,sans-serif" font-weight="' + (weight || 600) + '" fill="' + (col || "#10241F") + '" text-anchor="' + (anchor || "start") + '">' + s + "</text>"; },
+    arrow: function (a, b, col, w) {
+      var p = a.length === 3 ? K.P(a[0], a[1], a[2]) : a, q = b.length === 3 ? K.P(b[0], b[1], b[2]) : b, ang = Math.atan2(q[1] - p[1], q[0] - p[0]), L = 8;
+      return K.line(p, q, col || "#1B6FB5", w || 2.2) + '<polygon points="' + n(q[0]) + "," + n(q[1]) + " " + n(q[0] - L * Math.cos(ang - 0.45)) + "," + n(q[1] - L * Math.sin(ang - 0.45)) + " " + n(q[0] - L * Math.cos(ang + 0.45)) + "," + n(q[1] - L * Math.sin(ang + 0.45)) + '" fill="' + (col || "#1B6FB5") + '"/>';
+    },
+    // a label: leader line from the part to a text pill. m = words that make it light up.
+    lbl: function (at, dx, dy, text, m) {
+      var p = at.length === 3 ? K.P(at[0], at[1], at[2]) : at, x = p[0] + dx, y = p[1] + dy, lines = String(text).split("\n");
+      var w = Math.max.apply(null, lines.map(function (l) { return l.length; })) * 6.1 + 14, h = lines.length * 13 + 8;
+      var bx = dx < 0 ? x - w : dx === 0 ? x - w / 2 : x, by = y - h / 2;
+      bx = Math.max(2, Math.min(478 - w, bx)); by = Math.max(2, Math.min(298 - h, by));
+      return '<g class="lb" data-m="' + (m || "").replace(/"/g, "") + '"><line x1="' + n(p[0]) + '" y1="' + n(p[1]) + '" x2="' + n(Math.max(bx, Math.min(bx + w, x))) + '" y2="' + n(Math.max(by, Math.min(by + h, y))) + '" stroke="#10241F" stroke-width="1"/><circle cx="' + n(p[0]) + '" cy="' + n(p[1]) + '" r="2.6" fill="#10241F"/>' +
+        '<rect x="' + n(bx) + '" y="' + n(by) + '" width="' + n(w) + '" height="' + h + '" rx="5"/>' +
+        lines.map(function (l, i) { return '<text x="' + n(bx + 7) + '" y="' + n(by + 15 + i * 13) + '">' + l + "</text>"; }).join("") + "</g>";
+    },
+    bad: function (at) { var p = at.length === 3 ? K.P(at[0], at[1], at[2]) : at; return '<g><circle cx="' + n(p[0]) + '" cy="' + n(p[1]) + '" r="9" fill="#B1342A" stroke="#fff" stroke-width="1.5"/><path d="M' + n(p[0] - 4) + " " + n(p[1] - 4) + "l8 8M" + n(p[0] + 4) + " " + n(p[1] - 4) + 'l-8 8" stroke="#fff" stroke-width="2.2"/></g>'; },
+    ok: function (at) { var p = at.length === 3 ? K.P(at[0], at[1], at[2]) : at; return '<g><circle cx="' + n(p[0]) + '" cy="' + n(p[1]) + '" r="9" fill="#1B7A46" stroke="#fff" stroke-width="1.5"/><path d="M' + n(p[0] - 4) + " " + n(p[1]) + "l3 3.5 5.5 -6.5" + '" stroke="#fff" stroke-width="2.2" fill="none"/></g>'; },
+    // a simple gable house: footprint w (along x) by d (along y), walls h tall, roof pitch r (rise per 1 run), overhang o
+    house: function (w, d, h, r, o, wall, roof) {
+      wall = wall || "#E2C9A8"; roof = roof || "#5A5F6A";
+      var rz = h + (d / 2) * r, ez = h - o * r;
+      var s = K.poly([[w, 0, 0], [w, d, 0], [w, d, h], [w, d / 2, rz], [w, 0, h]], shade(wall, 0.9)) +
+        K.poly([[0, d, 0], [w, d, 0], [w, d, h], [0, d, h]], shade(wall, 0.8));
+      s += K.poly([[-o, d + o, ez], [w + o, d + o, ez], [w + o, d / 2, rz], [-o, d / 2, rz]], roof);
+      s += K.poly([[w + o, d / 2, rz], [w + o, d + o, ez], [w + o, d + o, ez - 0.25], [w + o, d / 2, rz - 0.25]], shade(roof, 0.6));
+      return s;
+    },
+    svg: function (body, cap) {
+      return '<svg viewBox="0 0 480 300" class="pk" role="img" aria-label="' + (cap || "Diagram") + '"><defs><linearGradient id="pksky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4F1F8"/><stop offset="1" stop-color="#F7FBFD"/></linearGradient></defs><rect width="480" height="300" fill="url(#pksky)"/>' + body + "</svg>";
+    }
+  };
+  window.PK = K;
+})();

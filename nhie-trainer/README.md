@@ -24,6 +24,8 @@ A Teacher tab is a chat tutor. It asks Claude through the artifact's `sample` ca
 
 Every lesson page has **Watch this lesson** (`src/watch.js`, route `#watch/<chapter>/<lesson>`). It plays the lesson like a short video: one slide per lesson line, with a picture of the part, the fact in large type and a small house map lighting up where that part is. With the voice available, each slide is read aloud and the next one starts when the voice finishes; otherwise slides move on after the time it takes to read them (speed 0.75× to 1.5×). Controls: play/pause (Space), previous/next (← →), voice on/off, close (Esc). The last slide leads straight to the lesson test.
 
+Lesson diagrams live in `src/pics/` (one file per chapter, drawn with the small 3D kit in `src/pics/_kit.js`). Each lesson section has its own labeled diagram, registered as `PIC(chapter, lessonIndex, sectionTitle, draw)`; while a slide plays, the labels whose words appear in that slide light up. Sections without a diagram yet fall back to a simple icon. Done so far: Roof Components.
+
 ## Focus mode
 
 If `src/private/scores.js` exists (it is git-ignored, so personal score data never reaches the public repo), the build includes it as `window.NHIE_SCORES`: one entry per exam attempt with the 19 exam-area percentages from the score report. The app then ranks chapters (top priority: an area under 60% on the last exam or on the weighted average; next: under 70%), puts top-priority lessons first in Today's class, weights the smart session toward weak chapters, adds a Focus session (about 70% top priority, 30% next), marks Focus chapters on the Study page, and shows the score history on the Progress page. Focus can be turned off from Today.

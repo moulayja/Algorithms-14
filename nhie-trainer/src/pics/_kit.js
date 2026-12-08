@@ -7,6 +7,7 @@
   var V = { ox: 240, oy: 70, s: 16 };
   function hex(c) { c = c.replace("#", ""); return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]; }
   function shade(c, f) { var h = hex(c); return "rgb(" + h.map(function (v) { return Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1)); }).join(",") + ")"; }
+  function n1(v) { return Math.round(v * 10) / 10; }
   function n(v) { return Math.round(v * 10) / 10; }
   var K = {
     shade: shade,
@@ -77,6 +78,46 @@
     gravel: function (x, y, w, h) { var o = K.R(x, y, w, h, K.C.gravel, ' stroke-width="0"'); for (var i = x + 4; i < x + w - 2; i += 7) for (var j = y + 4; j < y + h - 2; j += 6) o += '<circle cx="' + n(i + ((j / 6) % 2) * 3) + '" cy="' + n(j) + '" r="2" fill="#C3BBAE" stroke="#6F675C" stroke-width=".6"/>'; return o; },
     // a white card with a title, for pictures made of several small panels
     card: function (x, y, w, h, title) { return '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" rx="8" fill="#FFFFFF" fill-opacity=".55" stroke="#9FB3BF" stroke-width="1"/>' + (title ? K.txt(x + w / 2, y + 15, title, 11, "#10241F", "middle", 700) : ""); },
+    // water drops (n of them, in a loose row)
+    drops: function (x, y, n, col) { var o = ""; for (var i = 0; i < n; i++) o += K.path("M" + n1(x + i * 14) + " " + n1(y + (i % 2) * 8) + " q-4 7 0 9 q4 -2 0 -9", col || "#5AA9E6", "#2F7FB8", 1); return o; },
+    // fluffy insulation in a box
+    fluff: function (x, y, w, h, col) {
+      var o = K.R(x, y, w, h, col || K.C.foam, ' stroke-width=".8"'), d = "";
+      for (var j = y + 5; j < y + h - 2; j += 8) { d += "M" + n1(x + 2) + " " + n1(j); for (var i = x + 2; i < x + w - 6; i += 8) d += " q2 -4 4 0 t4 0"; }
+      return o + K.path(d, "none", "#C9A93A", 0.8);
+    },
+    // a simple standing person, feet at (x, y)
+    person: function (x, y, sc, col) {
+      sc = sc || 1; col = col || "#2F5D7C";
+      return K.circ(x, y - 58 * sc, 7 * sc, "#E8C4A0") + K.path("M" + x + " " + (y - 50 * sc) + " v26 M" + x + " " + (y - 24 * sc) + " l-8 24 M" + x + " " + (y - 24 * sc) + " l8 24 M" + x + " " + (y - 44 * sc) + " l-12 12 M" + x + " " + (y - 44 * sc) + " l12 10", "none", col, 4 * sc);
+    },
+    // horizontal bar chart. rows: [name, value, color, (top of range)]. Returns svg; k = px per unit.
+    bars: function (rows, x0, y0, k, gap, unit, hi) {
+      var o = "";
+      rows.forEach(function (r, i) {
+        var y = y0 + i * (gap || 30);
+        o += K.txt(x0 - 8, y + 15, r[0], 11, "#10241F", "end", hi === i ? 800 : 600) + K.R(x0, y, r[1] * k, 20, r[2]);
+        if (r[3]) o += K.R(x0 + r[1] * k, y, (r[3] - r[1]) * k, 20, r[2], ' fill-opacity=".35"');
+        o += K.txt(x0 + (r[3] || r[1]) * k + 6, y + 15, (r[4] || (r[1] + (r[3] ? "–" + r[3] : ""))) + (unit || ""), 11, "#4A5A63", "start", 700);
+      });
+      return o;
+    },
+    // a house in section (flat): attic, rooms, crawl space. o.base: "crawl" | "basement" | "slab"
+    house2d: function (o) {
+      o = o || {}; var C = K.C, s = "";
+      s += K.R(0, 0, 480, 300, "none", ' stroke-width="0"');
+      s += K.soil(0, 226, 480, 74);
+      s += '<path d="M0 226 h56 M424 226 h56" stroke="' + C.grass + '" stroke-width="5"/>';
+      if (o.base !== "slab") s += K.R(68, 218, 344, 52, o.crawlCol || "#EFE9DD", ' stroke-width="0"');
+      s += K.R(56, 206, 12, 66, C.conc) + K.R(412, 206, 12, 66, C.conc);
+      s += K.R(56, 206, 368, 12, C.wood2);
+      s += K.R(68, 112, 344, 94, o.room || "#FBF8F2", ' stroke-width="0"') + K.R(56, 112, 12, 94, C.wall) + K.R(412, 112, 12, 94, C.wall);
+      s += K.poly([[48, 112], [240, 40], [432, 112]], o.attic || "#F2E6CF");
+      s += K.R(56, 104, 368, 8, C.wood2);
+      if (o.ins !== false) s += K.fluff(68, o.insTop || 90, 344, 104 - (o.insTop || 90));
+      s += K.poly([[30, 120], [240, 32], [450, 120], [450, 128], [240, 40], [30, 128]], C.roof);
+      return s;
+    },
     svg: function (body, cap) {
       return '<svg viewBox="0 0 480 300" class="pk" role="img" aria-label="' + (cap || "Diagram") + '"><defs><linearGradient id="pksky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4F1F8"/><stop offset="1" stop-color="#F7FBFD"/></linearGradient></defs><rect width="480" height="300" fill="url(#pksky)"/>' + body + "</svg>";
     }

@@ -189,6 +189,7 @@
       g.classList.toggle("on", hit); if (hit) any = true;
     });
     svg.classList.toggle("focus", any);
+    svg.classList.toggle("quiet", sl.k === "sec" && svg.querySelectorAll(".lb").length > 6);
     wZoom(svg, any ? svg.querySelectorAll(".lb.on") : []);
   }
   // Move the camera onto the part being read: zoom to the lit labels and what they point at.

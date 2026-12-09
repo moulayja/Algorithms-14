@@ -83,7 +83,7 @@
   // The exam date from the private file replaces an earlier saved date (the exam was moved).
   function examDefault() { var d = window.NHIE_EXAM_DATE; if (d && (!S.meta.exam || S.meta.exam < d)) { S.meta.exam = d; return true; } return false; }
   // Saved progress keeps only the fields the app uses.
-  function tidyMeta() { var keep = { done: 1, exam: 1, exams: 1, focus: 1, full: 1, read: 1, streak: 1 }, gone = false; for (var k in S.meta) if (!keep[k]) { delete S.meta[k]; gone = true; } return gone; }
+  function tidyMeta() { var keep = { done: 1, exam: 1, exams: 1, focus: 1, full: 1, read: 1, streak: 1, trap: 1, hints: 1 }, gone = false; for (var k in S.meta) if (!keep[k]) { delete S.meta[k]; gone = true; } return gone; }
   var LS = "nhie-trainer-v1";
   try { var raw = JSON.parse(localStorage.getItem(LS) || "null"); if (raw && raw.meta) S = raw; } catch (e) {}
   S.u = S.u || {}; S.meta.read = S.meta.read || {}; S.meta.exams = S.meta.exams || []; S.meta.done = S.meta.done || {};
@@ -327,7 +327,7 @@
       '<div class="tiles"><div class="tile dark"><b class="num">' + (S.meta.exam ? Math.max(0, Math.ceil((new Date(S.meta.exam + "T00:00:00") - new Date()) / 864e5)) : "–") + '</b><span>Days to exam</span>' +
       '<input type="date" id="examdate" data-change="examdate" aria-label="Exam date" value="' + esc(S.meta.exam || "") + '" style="margin-top:8px;min-height:36px;padding:4px 8px;font-size:.8rem;background:transparent;color:#FFFFFF;border-color:rgba(255,255,255,.3);color-scheme:dark"></div>' +
       '<div class="tile"><b class="num">' + sN + "</b><span>Day streak</span></div></div>" +
-      focusCard() +
+      focusCard() + trapToday() +
       '<section class="card"><h2 style="margin-bottom:12px">Today\'s class</h2><div class="plan">' +
       step("review", "Warm-up: questions from earlier lessons", due ? due + " questions are due again today." : "Nothing is due yet.", "review", "", due ? "Start" : "None due") +
       step("cards", "Flashcards from earlier lessons", cdue ? cdue + " cards are due again today." : "Nothing is due yet.", "cardsDue", "", cdue ? "Start" : "None due") +
@@ -412,7 +412,7 @@
   PAGES.practice = function () {
     var all = allQs(), due = dueQs(all).length, missed = all.filter(function (q) { return seen(q.id) && qRec(q.id)[0] === 0; }).length;
     var cards = cardsFor(), cdue = cards.filter(function (c) { return S.c[c.id] && S.c[c.id][1] <= today(); }).length;
-    var html = '<div class="stack"><h1>Practice</h1><section class="card"><div class="list">' +
+    var html = '<div class="stack"><h1>Practice</h1>' + trapCard() + '<section class="card"><div class="list">' +
       (focusOn() ? '<button class="item" data-act="focusq"><span><b>Focus session</b><br><span class="small muted">20 questions only from your weak chapters.</span></span><span class="pill warn">Focus</span></button>' : "") +
       '<button class="item" data-act="smart" data-arg="20"><span><b>Smart session</b><br><span class="small muted">20 questions: what is due, then new ones from your weakest subjects.</span></span><span class="pill num">' + due + " due</span></button>" +
       '<button class="item" data-act="missed"' + (missed ? "" : " disabled") + '><span><b>My mistakes</b><br><span class="small muted">Only questions you last answered wrong.</span></span><span class="pill ' + (missed ? "bad" : "good") + ' num">' + missed + "</span></button>" +
@@ -453,7 +453,7 @@
     var cards = cardsFor(), known = cards.filter(function (c) { return S.c[c.id] && S.c[c.id][0] >= 2; }).length;
     return '<div class="stack"><h1>Progress</h1><section class="card stack"><div class="row"><div class="grow"><div class="eyebrow">Exam readiness</div><div class="big">' + readiness() + "%</div></div>" +
       '<div class="small muted num" style="text-align:right">' + ALL_LESSONS.filter(passed).length + " of " + ALL_LESSONS.length + " lessons passed<br>" + known + " of " + cards.length + " flashcards known</div>" + "</div>" + tape(readiness()) + "</section>" +
-      scoreHistory() +
+      scoreHistory() + trapProgress() +
       '<section class="card"><div class="scroll"><table><tr><th>Subject</th><th class="r">Tried</th><th class="r">Correct</th><th class="r">Mastery</th></tr>' + rows + "</table></div></section>" +
       '<section class="card stack"><p class="small muted" id="sync">' + syncLabel() + "</p>" +
       (confirmKey === "reset" ? '<div class="row"><b>Erase all progress?</b><button class="danger" data-act="resetYes">Yes, erase</button><button data-act="resetNo">Keep it</button></div>'
@@ -497,6 +497,9 @@
           '<p class="muted">' + (fs2.done === fs2.n ? "You answered every question in this subject correctly. Do it again in a few days to make it stick." : "Questions you missed stay in the list and come back in the next batch until you get them right.") + "</p>" +
           '<div class="row">' + (fs2.done < fs2.n ? '<button class="primary" data-act="full" data-arg="' + s.full + '">Next ' + Math.min(25, fs2.n - fs2.done) + " questions</button>" : '<button class="primary" data-act="fullRestart" data-arg="' + s.full + '">Start over</button>') + '<button data-act="close">Done</button></div></section></div>';
       }
+      if (s.trap) return '<div class="stack"><h1>Trap session finished</h1><section class="card stack"><div class="big">' + s.right + " / " + s.n + "</div>" + tape(p, p >= 80 ? "good" : "") + trapSummary(s) +
+        '<p class="muted">' + (p >= 80 ? "You are reading the questions the way the exam wants. Keep it up." : "Look at which trap caught you most above. Before every answer, find the key word and name the trap first.") + "</p>" +
+        '<div class="row"><button class="primary" data-act="trap" data-arg="' + (s.trap === "mix" ? "" : s.trap) + '">Another 20</button><button data-act="tab" data-arg="practice">Done</button></div></section></div>';
       return '<div class="stack"><h1>Session finished</h1><section class="card stack"><div class="big">' + s.right + " / " + s.n + "</div>" + tape(p, p >= 80 ? "good" : "") +
         '<p class="muted">' + (s.wrong.length ? "The questions you missed come back tomorrow. Read the lesson for: " + Object.keys(by).map(function (k) { return TOPIC[k].title; }).join(", ") + "." : "All correct on the first try. These questions will come back after a longer gap.") + "</p>" +
         '<div class="row"><button class="primary" data-act="smart" data-arg="20">Another 20</button><button data-act="tab" data-arg="today">Done</button></div></section></div>';
@@ -504,8 +507,8 @@
     var done = s.picked >= 0, ok = done && s.opts[s.picked] === 0;
     return '<div class="stack">' + sessionBar(s, chip(TOPIC[q.t])) +
       tape(pct(s.i - 1 + (done ? 1 : 0), s.i + s.queue.length)) +
-      '<section class="card stack"><p class="qtext">' + esc(q.q) + "</p>" + optButtons(q, s.opts, s.picked, done, -1) + "</section>" +
-      (done ? '<div class="why ' + (ok ? "ok" : "no") + '"><b>' + (ok ? "Correct." : "Not quite. The answer is: " + esc(q.a[0]) + ".") + "</b><p>" + esc(q.e) + '</p></div><div class="row"><button class="primary" data-act="next">' + (s.queue.length ? "Next question" : "See results") + "</button>" + (!ok && AI.sample ? '<button data-act="tWhy">Ask the teacher why</button>' : "") + "</div>" : "") + "</div>";
+      trapBanner(s, q) + '<section class="card stack"><p class="qtext">' + (trapLabelled(s) || (!s.trap && S.meta.hints) ? hiliteQ(q.q) : esc(q.q)) + "</p>" + optButtons(q, s.opts, s.picked, done, -1) + "</section>" +
+      (done ? '<div class="why ' + (ok ? "ok" : "no") + '"><b>' + (ok ? "Correct." : "Not quite. The answer is: " + esc(q.a[0]) + ".") + "</b><p>" + esc(q.e) + "</p>" + (s.trap || !ok ? trapLine(q, ok) : "") + '</div><div class="row"><button class="primary" data-act="next">' + (s.queue.length ? "Next question" : "See results") + "</button>" + (!ok && AI.sample ? '<button data-act="tWhy">Ask the teacher why</button>' : "") + "</div>" : "") + "</div>";
   };
 
   function backLabel() {
@@ -548,7 +551,7 @@
     s.qs.forEach(function (q, i) {
       var ok = s.ans[i] >= 0 && s.opts[i][s.ans[i]] === 0; if (ok) s.right++;
       s.by[q.t] = s.by[q.t] || [0, 0]; s.by[q.t][1]++; if (ok) s.by[q.t][0]++;
-      qMark(q.id, ok);
+      qMark(q.id, ok); trapNote(q, ok);
     });
     S.meta.exams.push({ d: new Date().toLocaleDateString(), n: s.qs.length, p: pct(s.right, s.qs.length), s: s.secs });
     S.meta.exams = S.meta.exams.slice(-30); dirty("meta"); confirmKey = "";
@@ -604,7 +607,7 @@
       if (s.kind === "exam") { s.ans[s.i] = s.ans[s.i] === +a ? -1 : +a; return render(); }
       if (s.picked >= 0) return;
       s.picked = +a; var ok = s.opts[s.picked] === 0, q = s.cur;
-      if (!s.retried[q.id]) { qMark(q.id, ok); if (ok) { s.right++; if (s.full) { fullDone()[q.id] = 1; dirty("meta"); } } else { s.wrong.push(q); s.retried[q.id] = 1; s.queue.splice(Math.min(4, s.queue.length), 0, q); } }
+      if (!s.retried[q.id]) { if (!q.gen) qMark(q.id, ok); trapNote(q, ok); var tk = trapType(q); if (s.trap && tk) { var ty = s.tally[tk] = s.tally[tk] || [0, 0]; ty[0]++; if (!ok) ty[1]++; } if (ok) { s.right++; if (s.full) { fullDone()[q.id] = 1; dirty("meta"); } } else { s.wrong.push(q); s.retried[q.id] = 1; s.queue.splice(Math.min(4, s.queue.length), 0, q); } }
       render();
     },
     next: function () { nextQ(); },

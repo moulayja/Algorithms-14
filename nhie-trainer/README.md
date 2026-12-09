@@ -36,6 +36,25 @@ On every lesson page, **Teach it back** asks you to explain the lesson in your o
 
 Your best score for each lesson is kept in this browser and shown on the lesson page. Like the teacher, this needs the page to be open inside Claude.
 
+## Trap trainer
+
+The NHIE often tests how carefully you read, not only what you know. The trainer drills five tricks:
+
+- **NOT / EXCEPT**: three choices are true and you need the false one
+- **MOST / FIRST / BEST**: more than one choice is partly right
+- **Inspector's job**: choices where the inspector repairs, calculates or guarantees go beyond the job
+- **Close numbers**: every choice is a real number from the same chapter
+- **Look-alike terms**: every choice is a real fact from the same lesson
+
+Where it appears:
+
+- **Practice**: start 20 mixed trap questions, or drill one trap type. The first 10 questions name the trap; the last 10 make you spot it yourself. The mix leans toward the traps that catch you most. A checkbox underlines key words (NOT, FIRST, MOST…) in all practice questions.
+- **After any wrong practice answer**: a line names the trap and how to beat it.
+- **Progress**: "Your traps" ranks the tricks by how often they catch you, counting every practice question and exam you answer. Tap one to drill it.
+- **Today**: your biggest trap and the tip for beating it.
+
+Generated trap questions use only facts already in the lessons: other numbers from the same chapter, other terms from the same lesson, or two facts with their descriptions swapped.
+
 ## Focus mode
 
 If `src/private/scores.js` exists (it is git-ignored, so personal score data never reaches the public repo), the build includes it as `window.NHIE_SCORES`: one entry per exam attempt with the 19 exam-area percentages from the score report. The app then ranks chapters (top priority: an area under 60% on the last exam or on the weighted average; next: under 70%), puts top-priority lessons first in Today's class, weights the smart session toward weak chapters, adds a Focus session (about 70% top priority, 30% next), marks Focus chapters on the Study page, and shows the score history on the Progress page. Focus can be turned off from Today.
